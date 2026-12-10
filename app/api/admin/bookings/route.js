@@ -1,0 +1,59 @@
+import { NextResponse } from 'next/server';
+import { isLoggedIn } from '@/lib/auth';
+import { getCar } from '@/lib/carsRepo';
+import { quote } from '@/lib/pricing';
+import { add, activeBookingsForCar } from '@/lib/store';
+
+const overlaps = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
+const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+
+// Admin only: add a booking taken by phone or at the office.
+// Same checks as the website booking (car free, price worked out here), but it can be
+// saved straight away as confirmed, and earlier dates are allowed for record keeping.
+export async function POST(req) {
+  if (!(await isLoggedIn())) return NextResponse.json({ error: 'Not allowed' }, { status: 401 });
+  const body = await req.json().catch(() => null);
+  if (!body) return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+
+  const car = await getCar(String(body.car || ''), { includeHidden: true });
+  const name = String(body.name || '').trim().slice(0, 80);
+  const phone = String(body.phone || '').replace(/[^\d+ ]/g, '').trim();
+
+  if (!car) return NextResponse.json({ error: 'Please choose a car.' }, { status: 400 });
+  if (!name) return NextResponse.json({ error: "Please enter the customer's name." }, { status: 400 });
+  if (phone.replace(/\D/g, '').length < 9) return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 });
+  if (!isDate(body.from) || !isDate(body.to)) return NextResponse.json({ error: 'Please choose the dates.' }, { status: 400 });
+
+  const q = quote(car, body.from, body.to);
+  if (q.days < 1) return NextResponse.json({ error: 'Return date must be after the pick-up date.' }, { status: 400 });
+  if (q.days > 90) return NextResponse.json({ error: 'Bookings can be up to 90 days.' }, { status: 400 });
+
+  const status = ['pending', 'confirmed', 'completed'].includes(body.status) ? body.status : 'confirmed';
+  if (status !== 'completed') {
+    const existing = await activeBookingsForCar(car.slug);
+    if (existing.some((b) => overlaps(b.from, b.to, body.from, body.to))) {
+      return NextResponse.json({ error: `The ${car.name} is already booked for some of those dates.` }, { status: 409 });
+    }
+  }
+
+  const now = new Date().toISOString();
+  const booking = {
+    id: 'HC-' + Date.now().toString(36).toUpperCase().slice(-6),
+    createdAt: now,
+    updatedAt: now,
+    status,
+    source: 'admin',
+    car: car.slug,
+    carName: car.name,
+    from: body.from,
+    to: body.to,
+    days: q.days,
+    total: q.total,
+    name,
+    phone,
+    email: String(body.email || '').trim().slice(0, 120),
+    notes: String(body.notes || '').trim().slice(0, 500),
+  };
+  await add('bookings', booking);
+  return NextResponse.json({ booking }, { status: 201 });
+}

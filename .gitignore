@@ -1,0 +1,7 @@
+node_modules
+.next
+data/*.json
+.claude
+.netlify
+.env*
+!.env.example

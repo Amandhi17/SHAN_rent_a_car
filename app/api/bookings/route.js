@@ -1,0 +1,76 @@
+import { NextResponse } from 'next/server';
+import { getCar } from '@/lib/carsRepo';
+import { isLoggedIn } from '@/lib/auth';
+import { quote } from '@/lib/pricing';
+import { add, update, list, activeBookingsForCar } from '@/lib/store';
+import { niceDate } from '@/lib/format';
+
+const overlaps = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
+
+export async function POST(req) {
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+  }
+
+  const car = await getCar(body.car);
+  const name = String(body.name || '').trim().slice(0, 80);
+  const phone = String(body.phone || '').replace(/[^\d+ ]/g, '').trim();
+  const today = new Date().toISOString().slice(0, 10);
+
+  if (!car) return NextResponse.json({ error: 'Please choose a car.' }, { status: 400 });
+  if (!name) return NextResponse.json({ error: 'Please enter your name.' }, { status: 400 });
+  if (phone.replace(/\D/g, '').length < 9) return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(body.from) || !/^\d{4}-\d{2}-\d{2}$/.test(body.to)) return NextResponse.json({ error: 'Please choose your dates.' }, { status: 400 });
+  if (body.from < today) return NextResponse.json({ error: 'Pick-up date cannot be in the past.' }, { status: 400 });
+
+  // prices are always recalculated on the server
+  const q = quote(car, body.from, body.to);
+  if (q.days < 1) return NextResponse.json({ error: 'Return date must be after the pick-up date.' }, { status: 400 });
+  if (q.days > 90) return NextResponse.json({ error: 'For rentals over 90 days please call us.' }, { status: 400 });
+
+  // simple availability check against existing bookings for this model
+  const existing = await activeBookingsForCar(car.slug);
+  const clash = existing.find((b) => overlaps(b.from, b.to, body.from, body.to));
+  if (clash) {
+    return NextResponse.json({ error: `Sorry, the ${car.name} is booked from ${niceDate(clash.from)} to ${niceDate(clash.to)}. Please choose other dates or a similar car.` }, { status: 409 });
+  }
+
+  const booking = {
+    id: 'HC-' + Date.now().toString(36).toUpperCase().slice(-6),
+    createdAt: new Date().toISOString(),
+    status: 'pending',
+    car: car.slug,
+    carName: car.name,
+    from: body.from,
+    to: body.to,
+    days: q.days,
+    total: q.total,
+    name,
+    phone,
+    email: String(body.email || '').trim().slice(0, 120),
+    notes: String(body.notes || '').trim().slice(0, 500),
+  };
+  await add('bookings', booking);
+  return NextResponse.json({ booking }, { status: 201 });
+}
+
+// used by the admin panel: pending → confirmed → completed (returned), or cancelled
+export async function PATCH(req) {
+  const { id, status } = await req.json().catch(() => ({}));
+  if (!(await isLoggedIn())) return NextResponse.json({ error: 'Not allowed' }, { status: 401 });
+  if (!['pending', 'confirmed', 'completed', 'cancelled'].includes(status)) return NextResponse.json({ error: 'Bad status' }, { status: 400 });
+  // confirming blocks the dates on the website — make sure they aren't taken already
+  if (status === 'confirmed') {
+    const b = (await list('bookings')).find((x) => x.id === String(id || ''));
+    if (b) {
+      const other = (await activeBookingsForCar(b.car)).find((x) => x.id !== b.id && overlaps(x.from, x.to, b.from, b.to));
+      if (other) return NextResponse.json({ error: `Can't confirm: the ${b.carName} is already confirmed for ${other.id} (${niceDate(other.from)} – ${niceDate(other.to)}). Cancel or move one of them first.` }, { status: 409 });
+    }
+  }
+  const row = await update('bookings', String(id || ''), { status, updatedAt: new Date().toISOString() });
+  if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  return NextResponse.json({ booking: row });
+}
