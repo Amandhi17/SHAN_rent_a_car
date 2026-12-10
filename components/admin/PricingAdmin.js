@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatLKR } from '@/lib/pricing';
 import { Empty } from './ui';
-import { Tag, Activity, Zap, Wallet } from '../Icons';
+import { Zap } from '../Icons';
 
 const FIELDS = [['daily', 'Price / day', 100], ['kmPerDay', 'Km / day', 10], ['extraKm', 'Extra km', 5]];
 const pick = (c) => Object.fromEntries(FIELDS.map(([k]) => [k, String(c[k] ?? 0)]));
@@ -24,8 +24,6 @@ export default function PricingAdmin({ cars: initialCars, canSave }) {
   const changed = cars.filter((c) => dirty(c.slug));
   const set = (slug, k) => (e) => setEdit((all) => ({ ...all, [slug]: { ...all[slug], [k]: e.target.value } }));
 
-  const prices = cars.map((c) => Number(saved[c.slug].daily) || 0).filter(Boolean);
-  const avg = prices.length ? Math.round(prices.reduce((a, b) => a + b, 0) / prices.length) : 0;
 
   // change the daily price of every car shown, as a preview (nothing is saved yet)
   function applyBulk() {
@@ -77,13 +75,6 @@ export default function PricingAdmin({ cars: initialCars, canSave }) {
 
   return (
     <>
-      <div className="adm-vsum">
-        <div><span className="ic ok"><Tag /></span><p><b className="num">{formatLKR(prices.length ? Math.min(...prices) : 0)}</b><small>Lowest per day</small></p></div>
-        <div><span className="ic"><Activity /></span><p><b className="num">{formatLKR(avg)}</b><small>Average per day</small></p></div>
-        <div><span className="ic"><Wallet /></span><p><b className="num">{formatLKR(prices.length ? Math.max(...prices) : 0)}</b><small>Highest per day</small></p></div>
-        <div><span className={`ic ${changed.length ? 'warn' : ''}`}><Zap /></span><p><b>{changed.length}</b><small>{changed.length ? 'Unsaved changes' : 'All prices saved'}</small></p></div>
-      </div>
-
       {!canSave && <div className="adm-alert"><b>Read only</b><span>The database is not connected (MONGODB_URI), so prices cannot be saved.</span></div>}
 
       <div className="adm-card adm-panel">
