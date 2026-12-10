@@ -10,7 +10,7 @@ export default async function PricingPage() {
   const { cars } = await loadAdminData();
   return (
     <>
-      <PageHead title="Pricing" sub="Change daily rates and mileage for each car, or change many prices at once." />
+      <PageHead title="Pricing" sub="Change the daily rate and mileage for each car." />
       <PricingAdmin cars={cars} canSave={dbEnabled} />
     </>
   );

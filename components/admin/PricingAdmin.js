@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatLKR } from '@/lib/pricing';
 import { Empty } from './ui';
-import { Zap } from '../Icons';
 
 const FIELDS = [['daily', 'Price / day', 100], ['kmPerDay', 'Km / day', 10], ['extraKm', 'Extra km', 5]];
 const pick = (c) => Object.fromEntries(FIELDS.map(([k]) => [k, String(c[k] ?? 0)]));
@@ -13,35 +12,12 @@ export default function PricingAdmin({ cars: initialCars, canSave }) {
   const [cars, setCars] = useState(initialCars);
   const [saved, setSaved] = useState(() => Object.fromEntries(initialCars.map((c) => [c.slug, pick(c)])));
   const [edit, setEdit] = useState(saved);
-  const [category, setCategory] = useState('all');
   const [saving, setSaving] = useState('');
   const [note, setNote] = useState({ ok: '', err: '' });
-  const [bulk, setBulk] = useState({ dir: 'up', value: '10', unit: '%', round: '50' });
 
-  const types = [...new Set(cars.map((c) => c.type))];
-  const shown = cars.filter((c) => category === 'all' || c.type === category);
   const dirty = (slug) => FIELDS.some(([k]) => edit[slug][k] !== saved[slug][k]);
   const changed = cars.filter((c) => dirty(c.slug));
   const set = (slug, k) => (e) => setEdit((all) => ({ ...all, [slug]: { ...all[slug], [k]: e.target.value } }));
-
-
-  // change the daily price of every car shown, as a preview (nothing is saved yet)
-  function applyBulk() {
-    const v = Number(bulk.value) || 0;
-    if (!v) return;
-    const r = Number(bulk.round) || 1;
-    setEdit((all) => {
-      const next = { ...all };
-      for (const c of shown) {
-        const cur = Number(all[c.slug].daily) || 0;
-        let n = bulk.unit === '%' ? cur * (1 + ((bulk.dir === 'up' ? 1 : -1) * v) / 100) : cur + (bulk.dir === 'up' ? 1 : -1) * v;
-        n = Math.max(0, Math.round(n / r) * r);
-        next[c.slug] = { ...all[c.slug], daily: String(n) };
-      }
-      return next;
-    });
-    setNote({ ok: `New prices are shown below for ${shown.length} car${shown.length === 1 ? '' : 's'}. Check them, then click “Save all changes”.`, err: '' });
-  }
 
   async function saveAll() {
     const list = cars.filter((c) => dirty(c.slug));
@@ -78,31 +54,6 @@ export default function PricingAdmin({ cars: initialCars, canSave }) {
       {!canSave && <div className="adm-alert"><b>Read only</b><span>The database is not connected (MONGODB_URI), so prices cannot be saved.</span></div>}
 
       <div className="adm-card adm-panel">
-        <div className="adm-bulk">
-          <div className="adm-bulk-title"><Zap /> <b>Bulk price change</b></div>
-          <div className="adm-bulk-form">
-            <select className="adm-select" value={bulk.dir} onChange={(e) => setBulk({ ...bulk, dir: e.target.value })} aria-label="Increase or decrease">
-              <option value="up">Increase</option>
-              <option value="down">Decrease</option>
-            </select>
-            <input className="adm-num sm" type="number" min="0" value={bulk.value} onChange={(e) => setBulk({ ...bulk, value: e.target.value })} aria-label="Amount" />
-            <div className="adm-seg">
-              {['%', 'Rs'].map((u) => <button key={u} type="button" className={bulk.unit === u ? 'on' : ''} onClick={() => setBulk({ ...bulk, unit: u })}>{u}</button>)}
-            </div>
-            <span className="adm-muted">for</span>
-            <select className="adm-select" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Which cars">
-              <option value="all">All cars ({cars.length})</option>
-              {types.map((t) => <option key={t} value={t}>{t} ({cars.filter((c) => c.type === t).length})</option>)}
-            </select>
-            <select className="adm-select" value={bulk.round} onChange={(e) => setBulk({ ...bulk, round: e.target.value })} aria-label="Rounding">
-              <option value="1">No rounding</option>
-              <option value="50">Round to Rs. 50</option>
-              <option value="100">Round to Rs. 100</option>
-              <option value="500">Round to Rs. 500</option>
-            </select>
-            <button className="adm-act" onClick={applyBulk} disabled={!canSave}>Preview</button>
-          </div>
-        </div>
         {note.ok && <p className="admin-ok" style={{ margin: '0 0 12px' }}>{note.ok}</p>}
         {note.err && <p className="err" style={{ margin: '0 0 12px' }}>{note.err}</p>}
 
@@ -112,7 +63,7 @@ export default function PricingAdmin({ cars: initialCars, canSave }) {
               <tr><th>Vehicle</th>{FIELDS.map(([k, label]) => <th key={k}>{label}{k !== 'kmPerDay' ? ' (Rs.)' : ''}</th>)}<th className="r"></th></tr>
             </thead>
             <tbody>
-              {shown.map((c) => {
+              {cars.map((c) => {
                 const now = Number(edit[c.slug].daily) || 0;
                 const was = Number(saved[c.slug].daily) || 0;
                 const diff = was ? Math.round(((now - was) / was) * 1000) / 10 : 0;
