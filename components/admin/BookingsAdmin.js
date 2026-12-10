@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { formatLKR, quote } from '@/lib/pricing';
 import { niceDate } from '@/lib/format';
 import { waTo, phoneDigits } from '@/lib/phone';
+import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
 import { site } from '@/lib/site';
 import { Badge, Empty } from './ui';
 import ExportMenu from './ExportMenu';
@@ -351,6 +352,7 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
 
   async function submit(e) {
     e.preventDefault();
+    if (!isValidEmail(f.email)) return setErr(EMAIL_RULE);
     setBusy(true);
     setErr('');
     const res = await fetch('/api/admin/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f) }).catch(() => null);
@@ -377,7 +379,7 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
             <div><label className="lbl">Return date</label><input className="input" type="date" value={f.to} min={f.from} onChange={set('to')} required /></div>
             <div><label className="lbl">Customer name</label><input className="input" value={f.name} onChange={set('name')} required /></div>
             <div><label className="lbl">Phone / WhatsApp</label><input className="input" type="tel" inputMode="numeric" pattern="0[0-9]{9}" title="10-digit phone number, e.g. 0712345678" placeholder="07XXXXXXXX" value={f.phone} onChange={set('phone')} required /></div>
-            <div className="full"><label className="lbl">Email <span className="note">optional</span></label><input className="input" type="email" value={f.email} onChange={set('email')} /></div>
+            <div className="full"><label className="lbl">Email <span className="note">optional</span></label><input className="input" type="email" pattern={EMAIL_PATTERN} title="Email address, e.g. name@gmail.com" placeholder="name@gmail.com" value={f.email} onChange={set('email')} /></div>
             <div className="full"><label className="lbl">Notes <span className="note">optional</span></label><textarea className="input" rows={2} value={f.notes} onChange={set('notes')} placeholder="Flight number, ID checked, advance paid…" /></div>
           </div>
           <aside className="adm-newb-side">

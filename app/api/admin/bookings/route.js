@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { isValidPhone, PHONE_RULE } from '@/lib/phone';
+import { isValidEmail, cleanEmail, EMAIL_RULE } from '@/lib/email';
 import { isLoggedIn } from '@/lib/auth';
 import { getCar } from '@/lib/carsRepo';
 import { quote } from '@/lib/pricing';
@@ -23,6 +24,7 @@ export async function POST(req) {
   if (!car) return NextResponse.json({ error: 'Please choose a car.' }, { status: 400 });
   if (!name) return NextResponse.json({ error: "Please enter the customer's name." }, { status: 400 });
   if (!isValidPhone(phone)) return NextResponse.json({ error: PHONE_RULE }, { status: 400 });
+  if (!isValidEmail(body.email)) return NextResponse.json({ error: EMAIL_RULE }, { status: 400 });
   if (!isDate(body.from) || !isDate(body.to)) return NextResponse.json({ error: 'Please choose the dates.' }, { status: 400 });
 
   const q = quote(car, body.from, body.to);
@@ -52,7 +54,7 @@ export async function POST(req) {
     total: q.total,
     name,
     phone,
-    email: String(body.email || '').trim().slice(0, 120),
+    email: cleanEmail(body.email),
     notes: String(body.notes || '').trim().slice(0, 500),
   };
   await add('bookings', booking);
