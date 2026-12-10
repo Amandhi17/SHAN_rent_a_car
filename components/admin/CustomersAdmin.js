@@ -10,13 +10,6 @@ import ExportMenu from './ExportMenu';
 import { exportPdf } from './pdfExport';
 import { Search, WhatsApp, Phone, Mail, Users, X, Car, Calendar } from '../Icons';
 
-const TAGS = {
-  vip: { label: 'VIP', cls: 't-vip' },
-  repeat: { label: 'Repeat', cls: 't-repeat' },
-  new: { label: 'New', cls: 't-new' },
-  inactive: { label: 'Inactive', cls: 't-inactive' },
-};
-
 const initials = (name) => (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 function tone(key) {
   let h = 0;
@@ -27,9 +20,6 @@ function tone(key) {
 function Avatar({ p, size = 40 }) {
   return <span className="adm-avatar-c" style={{ width: size, height: size, background: tone(p.key), fontSize: size * 0.36 }}>{initials(p.name)}</span>;
 }
-function Tags({ tags }) {
-  return <span className="adm-tags">{tags.map((t) => <span key={t} className={`adm-tag ${TAGS[t].cls}`}>{TAGS[t].label}</span>)}</span>;
-}
 
 export default function CustomersAdmin({ people, today }) {
   const [q, setQ] = useState('');
@@ -37,16 +27,10 @@ export default function CustomersAdmin({ people, today }) {
   const [open, setOpen] = useState(null);
 
   const customers = people;
-  const counts = useMemo(() => {
-    const c = { all: people.length };
-    for (const p of people) for (const t of p.tags) c[t] = (c[t] || 0) + 1;
-    return c;
-  }, [people]);
   const paying = customers.filter((p) => p.spent > 0);
   const sum = {
     customers: customers.length,
     repeat: customers.filter((p) => p.bookings >= 2).length,
-    newMonth: counts.new || 0,
     avg: paying.length ? Math.round(paying.reduce((s, p) => s + p.spent, 0) / paying.length) : 0,
   };
 
@@ -72,8 +56,8 @@ export default function CustomersAdmin({ people, today }) {
   }, [open]);
 
   function exportCsv() {
-    const head = ['Name', 'Phone', 'Email', 'Tags', 'Bookings', 'Cancelled', 'Total spent (LKR)', 'First booking', 'Last booking', 'Favourite car'];
-    const rows = list.map((p) => [p.name, p.phone, p.email, p.tags.map((t) => TAGS[t].label).join(' '), p.bookings, p.cancelled, p.spent, p.first, p.last, p.favCar]);
+    const head = ['Name', 'Phone', 'Email', 'Bookings', 'Cancelled', 'Total spent (LKR)', 'First booking', 'Last booking', 'Favourite car'];
+    const rows = list.map((p) => [p.name, p.phone, p.email, p.bookings, p.cancelled, p.spent, p.first, p.last, p.favCar]);
     const csv = [head, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
@@ -95,15 +79,14 @@ export default function CustomersAdmin({ people, today }) {
       summary: [
         { label: 'Customers', value: String(sum.customers) },
         { label: 'Repeat customers', value: String(sum.repeat) },
-        { label: 'New this month', value: String(sum.newMonth) },
         { label: 'Average spend', value: formatLKR(sum.avg) },
       ],
       columns: [
-        { header: 'Customer', bold: true }, { header: 'Phone' }, { header: 'Email' }, { header: 'Type' }, { header: 'Bookings', align: 'center' },
+        { header: 'Customer', bold: true }, { header: 'Phone' }, { header: 'Email' }, { header: 'Bookings', align: 'center' },
         { header: 'Cancelled', align: 'center' }, { header: 'Total spent', align: 'right' }, { header: 'First booking' }, { header: 'Last booking' }, { header: 'Favourite car' },
       ],
-      rows: list.map((p) => [p.name, p.phone || '-', p.email || '-', p.tags.map((t) => TAGS[t].label).join(', ') || '-', p.bookings, p.cancelled, formatLKR(p.spent), p.first ? niceDate(p.first, { weekday: false, year: true }) : '-', p.last ? niceDate(p.last, { weekday: false, year: true }) : '-', p.favCar || '-']),
-      totals: ['Total', '', '', '', list.reduce((s, p) => s + p.bookings, 0), list.reduce((s, p) => s + p.cancelled, 0), formatLKR(list.reduce((s, p) => s + p.spent, 0)), '', '', ''],
+      rows: list.map((p) => [p.name, p.phone || '-', p.email || '-', p.bookings, p.cancelled, formatLKR(p.spent), p.first ? niceDate(p.first, { weekday: false, year: true }) : '-', p.last ? niceDate(p.last, { weekday: false, year: true }) : '-', p.favCar || '-']),
+      totals: ['Total', '', '', list.reduce((s, p) => s + p.bookings, 0), list.reduce((s, p) => s + p.cancelled, 0), formatLKR(list.reduce((s, p) => s + p.spent, 0)), '', '', ''],
     });
   }
 
@@ -179,7 +162,6 @@ function Profile({ p, onClose }) {
           <Avatar p={p} size={64} />
           <div>
             <h2>{p.name || 'Unknown'}</h2>
-            <Tags tags={p.tags} />
             <p className="adm-sub">{p.phone}{p.email ? ` · ${p.email}` : ''}</p>
           </div>
         </div>
