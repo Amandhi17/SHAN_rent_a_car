@@ -44,7 +44,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     pending: rows.filter((b) => b.status === 'pending').length,
     upcoming: rows.filter((b) => b.status === 'confirmed' && b.from >= today).length,
     out: rows.filter((b) => b.status === 'confirmed' && b.from <= today && today < b.to).length,
-    income: rows.filter((b) => ['confirmed', 'completed'].includes(b.status) && String(b.from).startsWith(month)).reduce((s, b) => s + (Number(b.total) || 0), 0),
+    income: rows.filter((b) => b.status !== 'cancelled' && String(b.from).startsWith(month)).reduce((s, b) => s + advanceOf(b), 0), // advances paid
   }), [rows, today, month]);
 
   const counts = useMemo(() => {
