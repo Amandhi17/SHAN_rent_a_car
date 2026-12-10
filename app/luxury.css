@@ -385,6 +385,8 @@ h1, h2, .h2, .page-head h1, .band h2 { font-weight: 700; letter-spacing: -0.02em
 .ft-social a:hover { background: #e11d2a; border-color: #ff4b56; transform: translateY(-3px); box-shadow: 0 8px 22px rgba(225,29,42,.45); }
 .ft-bottom { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding-top: 16px; padding-bottom: 20px; border-top: 1px solid rgba(255,40,52,.3); color: #a1a1aa; font-size: 13px; }
 .ft-credit b { color: #ff4b56; font-weight: 600; }
+.ft-credit-tel { color: inherit; white-space: nowrap; }
+.ft-credit-tel:hover { color: #ff4b56; }
 @media (max-width: 1100px) {
   .ft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 30px; }
   .ft-grid > div { padding: 0 !important; border-left: 0 !important; }

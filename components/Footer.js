@@ -114,7 +114,7 @@ export default async function Footer() {
 
         <div className="wrap ft-bottom">
           <span>© {new Date().getFullYear()} {site.fullName}. All rights reserved.</span>
-          <span className="ft-credit">Designed &amp; developed by <b>SergeCore Team</b></span>
+          <span className="ft-credit">Designed &amp; developed by <b>SergeCore Team</b> · <a href="tel:+94715518537" className="ft-credit-tel">071 551 8537</a></span>
           <span>Prices in Sri Lankan Rupees (LKR)</span>
         </div>
         <Trails className="bottom" d={BOTTOM} />
