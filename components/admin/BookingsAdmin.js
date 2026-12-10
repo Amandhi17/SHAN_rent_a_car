@@ -3,13 +3,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatLKR, quote } from '@/lib/pricing';
 import { niceDate } from '@/lib/format';
-import { waTo, phoneDigits } from '@/lib/phone';
+import { phoneDigits } from '@/lib/phone';
 import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
-import { site } from '@/lib/site';
 import { Badge, Empty } from './ui';
 import ExportMenu from './ExportMenu';
 import { exportPdf } from './pdfExport';
-import { Search, WhatsApp, Phone, Chevron, Plus, List, Calendar, Clock, CheckCircle, Car, Wallet, X } from '../Icons';
+import { Search, Phone, Chevron, Plus, List, Calendar, Clock, CheckCircle, Car, Wallet, X } from '../Icons';
 
 const TABS = [['all', 'All'], ['pending', 'Pending'], ['confirmed', 'Confirmed'], ['completed', 'Completed'], ['cancelled', 'Cancelled']];
 const PERIODS = [['all', 'Any date'], ['today', 'Today'], ['week', 'Next 7 days'], ['upcoming', 'Upcoming'], ['month', 'This month'], ['past', 'Past']];
@@ -20,13 +19,6 @@ const addDays = (day, n) => {
   return d.toISOString().slice(0, 10);
 };
 const isActive = (b) => b.status === 'pending' || b.status === 'confirmed';
-
-function message(b) {
-  const dates = `${niceDate(b.from)} – ${niceDate(b.to)}`;
-  if (b.status === 'confirmed') return `Hi ${b.name}, your booking ${b.id} for the ${b.carName} (${dates}) is confirmed. Total ${formatLKR(b.total)}, paid at pick-up. Thank you – ${site.fullName}`;
-  if (b.status === 'cancelled') return `Hi ${b.name}, sorry – your booking ${b.id} for the ${b.carName} (${dates}) could not be confirmed. Please contact us for other dates or cars. – ${site.fullName}`;
-  return `Hi ${b.name}, thank you for your booking ${b.id} for the ${b.carName} (${dates}). – ${site.fullName}`;
-}
 
 export default function BookingsAdmin({ initial, cars = [], today, startStatus = 'all', startQuery = '', prefill = null }) {
   const router = useRouter();
@@ -243,10 +235,9 @@ function BookingRow({ b, today, open, onToggle, actions }) {
         </td>
         <td data-label="Total" className="adm-price num">{formatLKR(b.total)}</td>
         <td data-label="Status"><Badge status={b.status} /></td>
-        <td className="r ca">
+        <td className={`r ca ${actions.length ? "" : "empty"}`}>
           <div className="adm-actions">
             {actions}
-            <a className="adm-icon-btn wa" href={waTo(b.phone, message(b))} target="_blank" rel="noreferrer" title="WhatsApp the customer" aria-label="WhatsApp the customer"><WhatsApp size={16} /></a>
           </div>
         </td>
       </tr>
