@@ -140,7 +140,7 @@ export default function CustomersAdmin({ people, today }) {
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table adm-custs adm-cards">
-              <thead><tr><th>Customer</th><th>Phone</th><th>Tags</th><th>Bookings</th><th>Total spent</th><th>Last booking</th></tr></thead>
+              <thead><tr><th>Customer</th><th>Phone</th><th>Bookings</th><th>Total spent</th><th>Last booking</th></tr></thead>
               <tbody>
                 {list.map((p) => (
                   <tr key={p.key} className={`clickable ${open === p.key ? 'is-open' : ''}`} onClick={() => setOpen(p.key)}>
@@ -151,7 +151,6 @@ export default function CustomersAdmin({ people, today }) {
                       </span>
                     </td>
                     <td data-label="Phone" className="num">{p.phone}</td>
-                    <td data-label="Type"><Tags tags={p.tags} /></td>
                     <td data-label="Bookings">
                       <b className="num">{p.bookings}</b>
                       {p.cancelled > 0 && <small className="adm-sub">{p.cancelled} cancelled</small>}
@@ -164,7 +163,7 @@ export default function CustomersAdmin({ people, today }) {
             </table>
           </div>
         )}
-        {list.length > 0 && <p className="adm-foot-note">Showing {list.length} of {people.length} · click a customer to open their profile. VIP = spent Rs. 100,000+ or 3+ bookings · Inactive = no booking in 90 days.</p>}
+        {list.length > 0 && <p className="adm-foot-note">Showing {list.length} of {people.length} · click a customer to open their profile.</p>}
       </div>
 
       {current && <Profile p={current} onClose={() => setOpen(null)} />}
