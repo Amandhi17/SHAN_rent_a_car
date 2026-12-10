@@ -23,7 +23,7 @@ const initials = (name) => (name || '?').trim().split(/\s+/).slice(0, 2).map((w)
 function tone(key) {
   let h = 0;
   for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) % 360;
-  return `hsl(${h} 35% 28%)`;
+  return `hsl(${h} 50% 45%)`;
 }
 
 function Avatar({ p, size = 40 }) {

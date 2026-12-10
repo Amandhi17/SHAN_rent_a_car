@@ -144,7 +144,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     const btn = (status, label, cls = 'btn-ghost') => (
       <button key={status} className={`btn btn-sm ${cls}`} disabled={!!busy} onClick={() => setStatus(b, status)}>{busy === b.id + status ? '…' : label}</button>
     );
-    if (b.status === 'pending') return [btn('confirmed', 'Confirm', 'btn-primary'), btn('cancelled', 'Cancel', 'btn-ghost danger')];
+    if (b.status === 'pending') return [btn('confirmed', 'Confirm', 'btn-ok'), btn('cancelled', 'Cancel', 'btn-ghost danger')];
     if (b.status === 'confirmed') return [btn('completed', 'Mark returned'), btn('cancelled', 'Cancel', 'btn-ghost danger')];
     if (b.status === 'cancelled') return [btn('pending', 'Restore')];
     return [];

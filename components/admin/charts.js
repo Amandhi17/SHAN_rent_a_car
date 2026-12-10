@@ -22,16 +22,16 @@ export function BarChart({ data, empty, money = true }) {
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Income per month">
         <defs>
           <linearGradient id="barRed" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ff4b56" />
-            <stop offset="1" stopColor="#a50f19" />
+            <stop offset="0" stopColor="#60a5fa" />
+            <stop offset="1" stopColor="#2563eb" />
           </linearGradient>
         </defs>
         {ticks.map((t) => {
           const y = T + ih - ih * t;
           return (
             <g key={t}>
-              <line x1={L} x2={W - R} y1={y} y2={y} stroke="#25252a" strokeDasharray={t ? '3 5' : undefined} />
-              {(max > 0 || t === 0) && <text x={L - 10} y={y + 4} textAnchor="end" fontSize="11" fill="#8b8b93">{money ? short(top * t) : Math.round(top * t)}</text>}
+              <line x1={L} x2={W - R} y1={y} y2={y} stroke="#e5e7eb" strokeDasharray={t ? '3 5' : undefined} />
+              {(max > 0 || t === 0) && <text x={L - 10} y={y + 4} textAnchor="end" fontSize="11" fill="#6b7280">{money ? short(top * t) : Math.round(top * t)}</text>}
             </g>
           );
         })}
@@ -42,10 +42,10 @@ export function BarChart({ data, empty, money = true }) {
           return (
             <g key={d.key || d.label}>
               <title>{`${d.label}: ${money ? formatLKR(d.value) : d.value}${d.count != null ? ` · ${d.count} booking${d.count === 1 ? '' : 's'}` : ''}`}</title>
-              <rect x={x} y={T} width={bw} height={ih} rx="7" fill="rgba(255,255,255,.025)" />
+              <rect x={x} y={T} width={bw} height={ih} rx="7" fill="rgba(15,23,42,.035)" />
               {h > 0 && <rect x={x} y={T + ih - h} width={bw} height={h} rx="7" fill="url(#barRed)" opacity={last ? 1 : 0.55} />}
-              {h > 0 && <text x={x + bw / 2} y={T + ih - h - 7} textAnchor="middle" fontSize="11" fontWeight="600" fill="#ededef">{money ? short(d.value) : d.value}</text>}
-              <text x={x + bw / 2} y={H - 9} textAnchor="middle" fontSize="12" fill={last ? '#ededef' : '#8b8b93'} fontWeight={last ? 600 : 400}>{d.label}</text>
+              {h > 0 && <text x={x + bw / 2} y={T + ih - h - 7} textAnchor="middle" fontSize="11" fontWeight="600" fill="#111827">{money ? short(d.value) : d.value}</text>}
+              <text x={x + bw / 2} y={H - 9} textAnchor="middle" fontSize="12" fill={last ? '#111827' : '#6b7280'} fontWeight={last ? 600 : 400}>{d.label}</text>
             </g>
           );
         })}
@@ -63,15 +63,15 @@ export function Donut({ segments, centre, sub }) {
   return (
     <div className="adm-donut">
       <svg viewBox="0 0 140 140" role="img" aria-label="Bookings by status">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="#202024" strokeWidth="16" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#eceef2" strokeWidth="16" />
         {total > 0 && segments.filter((s) => s.value > 0).map((s) => {
           const len = (s.value / total) * c;
           const el = <circle key={s.label} cx="70" cy="70" r={r} fill="none" stroke={s.color} strokeWidth="16" strokeDasharray={`${Math.max(len - 2, 0.1)} ${c}`} strokeDashoffset={-offset} transform="rotate(-90 70 70)"><title>{`${s.label}: ${s.value}`}</title></circle>;
           offset += len;
           return el;
         })}
-        <text x="70" y="68" textAnchor="middle" fontSize="26" fontWeight="700" fill="#fff">{centre ?? total}</text>
-        <text x="70" y="88" textAnchor="middle" fontSize="11" fill="#8b8b93">{sub}</text>
+        <text x="70" y="68" textAnchor="middle" fontSize="26" fontWeight="700" fill="#111827">{centre ?? total}</text>
+        <text x="70" y="88" textAnchor="middle" fontSize="11" fill="#6b7280">{sub}</text>
       </svg>
       <ul>
         {segments.map((s) => (
@@ -92,12 +92,12 @@ export function Sparkline({ values }) {
     <svg className="adm-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="rgba(225,29,42,.35)" />
-          <stop offset="1" stopColor="rgba(225,29,42,0)" />
+          <stop offset="0" stopColor="rgba(37,99,235,.25)" />
+          <stop offset="1" stopColor="rgba(37,99,235,0)" />
         </linearGradient>
       </defs>
       <path d={`${line} L${W} ${H} L0 ${H}Z`} fill="url(#sparkFill)" />
-      <path d={line} fill="none" stroke="#ff4b56" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d={line} fill="none" stroke="#2563eb" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -108,16 +108,16 @@ export function Ring({ value, label }) {
   const v = Math.max(0, Math.min(100, value));
   return (
     <svg className="adm-ring" viewBox="0 0 120 120" role="img" aria-label={`${label}: ${v}%`}>
-      <circle cx="60" cy="60" r={r} fill="none" stroke="#202024" strokeWidth="12" />
+      <circle cx="60" cy="60" r={r} fill="none" stroke="#eceef2" strokeWidth="12" />
       {v > 0 && <circle cx="60" cy="60" r={r} fill="none" stroke="url(#ringRed)" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(v / 100) * c} ${c}`} transform="rotate(-90 60 60)" />}
       <defs>
         <linearGradient id="ringRed" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#ff4b56" />
-          <stop offset="1" stopColor="#b3121c" />
+          <stop offset="0" stopColor="#60a5fa" />
+          <stop offset="1" stopColor="#2563eb" />
         </linearGradient>
       </defs>
-      <text x="60" y="62" textAnchor="middle" fontSize="24" fontWeight="700" fill="#fff">{v}%</text>
-      <text x="60" y="80" textAnchor="middle" fontSize="10.5" fill="#8b8b93">{label}</text>
+      <text x="60" y="62" textAnchor="middle" fontSize="24" fontWeight="700" fill="#111827">{v}%</text>
+      <text x="60" y="80" textAnchor="middle" fontSize="10.5" fill="#6b7280">{label}</text>
     </svg>
   );
 }
