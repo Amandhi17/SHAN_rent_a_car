@@ -4,7 +4,7 @@ import { requireAdmin, loadAdminData, dashboardStats, statusOf, isActive } from 
 import { formatLKR } from '@/lib/pricing';
 import { niceDate } from '@/lib/format';
 import { Stat, Badge, Card, Empty } from '@/components/admin/ui';
-import { Car, Calendar, CheckCircle, Wallet, Zap, Plus, Tag, Mail, Chevron } from '@/components/Icons';
+import { Car, Calendar, CheckCircle, Wallet, Zap, Plus, Tag, Chevron } from '@/components/Icons';
 
 export const metadata = { title: 'Dashboard' };
 
@@ -63,7 +63,6 @@ export default async function Dashboard() {
       <div className="adm-stats">
         <Stat icon={Calendar} label="Waiting to confirm" value={s.pending} note={s.pending ? 'Tap to confirm them' : 'All done'} href="/admin/bookings?status=pending" />
         <Stat icon={CheckCircle} label="Cars free today" value={`${s.available} of ${shown.length}`} note={`${plural(s.out, 'car')} out on rent`} href="/admin/cars" />
-        <Stat icon={Mail} label="New messages" value={s.newMessages} note={s.newMessages ? 'Tap to read them' : 'No new messages'} href="/admin/messages" />
         <Stat icon={Wallet} label="Income this month" value={formatLKR(s.revenue)} note="From confirmed bookings" href="/admin/bookings" />
       </div>
 
@@ -179,9 +178,6 @@ export default async function Dashboard() {
               </Link>
               <Link href="/admin/cars?new=1">
                 <Plus /> Add a new car <Chevron />
-              </Link>
-              <Link href="/admin/messages">
-                <Mail /> Read messages {s.newMessages > 0 && <em className="adm-count">{s.newMessages}</em>} <Chevron />
               </Link>
               <Link href="/admin/pricing">
                 <Tag /> Change prices <Chevron />

@@ -14,7 +14,6 @@ const TAGS = {
   vip: { label: 'VIP', cls: 't-vip' },
   repeat: { label: 'Repeat', cls: 't-repeat' },
   new: { label: 'New', cls: 't-new' },
-  lead: { label: 'Lead', cls: 't-lead' },
   inactive: { label: 'Inactive', cls: 't-inactive' },
 };
 
@@ -37,7 +36,7 @@ export default function CustomersAdmin({ people, today }) {
   const [sort, setSort] = useState('recent');
   const [open, setOpen] = useState(null);
 
-  const customers = people.filter((p) => !p.tags.includes('lead'));
+  const customers = people;
   const counts = useMemo(() => {
     const c = { all: people.length };
     for (const p of people) for (const t of p.tags) c[t] = (c[t] || 0) + 1;
@@ -49,13 +48,12 @@ export default function CustomersAdmin({ people, today }) {
     repeat: customers.filter((p) => p.bookings >= 2).length,
     newMonth: counts.new || 0,
     avg: paying.length ? Math.round(paying.reduce((s, p) => s + p.spent, 0) / paying.length) : 0,
-    leads: counts.lead || 0,
   };
 
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
     const by = {
-      recent: (a, b) => (b.last || b.messages[0]?.at || '').localeCompare(a.last || a.messages[0]?.at || ''),
+      recent: (a, b) => (b.last || '').localeCompare(a.last || ''),
       spent: (a, b) => b.spent - a.spent,
       bookings: (a, b) => b.bookings - a.bookings || b.spent - a.spent,
       name: (a, b) => a.name.localeCompare(b.name),
@@ -74,8 +72,8 @@ export default function CustomersAdmin({ people, today }) {
   }, [open]);
 
   function exportCsv() {
-    const head = ['Name', 'Phone', 'Email', 'Tags', 'Bookings', 'Cancelled', 'Total spent (LKR)', 'First booking', 'Last booking', 'Favourite car', 'Messages'];
-    const rows = list.map((p) => [p.name, p.phone, p.email, p.tags.map((t) => TAGS[t].label).join(' '), p.bookings, p.cancelled, p.spent, p.first, p.last, p.favCar, p.messages.length]);
+    const head = ['Name', 'Phone', 'Email', 'Tags', 'Bookings', 'Cancelled', 'Total spent (LKR)', 'First booking', 'Last booking', 'Favourite car'];
+    const rows = list.map((p) => [p.name, p.phone, p.email, p.tags.map((t) => TAGS[t].label).join(' '), p.bookings, p.cancelled, p.spent, p.first, p.last, p.favCar]);
     const csv = [head, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
@@ -112,7 +110,7 @@ export default function CustomersAdmin({ people, today }) {
   return (
     <>
       <div className="adm-vsum three">
-        <div><span className="ic"><Users /></span><p><b>{sum.customers}</b><small>Customers{sum.leads ? ` · ${sum.leads} lead${sum.leads === 1 ? '' : 's'}` : ''}</small></p></div>
+        <div><span className="ic"><Users /></span><p><b>{sum.customers}</b><small>Customers</small></p></div>
       </div>
 
       <div className="adm-card adm-panel">
@@ -134,7 +132,7 @@ export default function CustomersAdmin({ people, today }) {
             <div className="adm-empty big">
               <span className="adm-empty-ic"><Users /></span>
               <b>No customers yet</b>
-              <span>Customers appear here automatically after their first booking. People who send a message from the Contact page show up as leads.</span>
+              <span>Customers appear here automatically after their first booking.</span>
             </div>
           ) : <Empty>No customers match your search.</Empty>
         ) : (
@@ -147,7 +145,7 @@ export default function CustomersAdmin({ people, today }) {
                     <td className="cm">
                       <span className="adm-veh">
                         <Avatar p={p} />
-                        <span><b>{p.name || 'Unknown'}</b><small className="adm-sub">{p.email || (p.tags.includes('lead') ? 'Sent a message' : 'No email')}</small></span>
+                        <span><b>{p.name || 'Unknown'}</b><small className="adm-sub">{p.email || 'No email'}</small></span>
                       </span>
                     </td>
                     <td data-label="Phone" className="num">{p.phone}</td>
@@ -156,7 +154,7 @@ export default function CustomersAdmin({ people, today }) {
                       {p.cancelled > 0 && <small className="adm-sub">{p.cancelled} cancelled</small>}
                     </td>
                     <td data-label="Total spent" className={`num ${p.spent > 0 ? 'adm-price' : 'adm-muted'}`}>{formatLKR(p.spent)}</td>
-                    <td data-label="Last booking">{p.last ? niceDate(p.last, { year: true }) : '—'}<small className="adm-sub">{p.lastCar || (p.messages[0] ? `Message ${p.messages[0].when}` : '')}</small></td>
+                    <td data-label="Last booking">{p.last ? niceDate(p.last, { year: true }) : '—'}<small className="adm-sub">{p.lastCar}</small></td>
                   </tr>
                 ))}
               </tbody>
@@ -202,7 +200,7 @@ function Profile({ p, onClose }) {
 
         <h3>Booking history</h3>
         {p.history.length === 0 ? (
-          <Empty>No bookings yet{p.tags.includes('lead') ? ' — this person has only sent a message.' : '.'}</Empty>
+          <Empty>No bookings yet.</Empty>
         ) : (
           <ul className="adm-prof-list">
             {p.history.map((h) => (
@@ -221,19 +219,6 @@ function Profile({ p, onClose }) {
           </ul>
         )}
 
-        {p.messages.length > 0 && (
-          <>
-            <h3>Messages</h3>
-            <ul className="adm-prof-msgs">
-              {p.messages.map((m) => (
-                <li key={m.id}>
-                  <small className="adm-sub">{m.when} · {m.status === 'done' ? 'Replied' : 'New'}</small>
-                  <p>{m.message}</p>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
       </aside>
     </div>
   );

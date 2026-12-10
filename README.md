@@ -33,7 +33,7 @@ Without these keys the site still runs: it uses the built-in car list (`lib/cars
 | `/fleet` | All cars with filters (type, gearbox, seats, max price, search, sort) |
 | `/fleet/[car]` | Car details, photos, rates table, live price calculator and booking form |
 | `/book` | Full booking page: choose car, dates, extras, details |
-| `/contact` | Contact details, map and message form |
+| `/contact` | Contact details, map and a message form (opens WhatsApp) |
 | `/admin/login` | Staff login: phone number (`ADMIN_PHONES`) + password (`ADMIN_KEY`) |
 | `/admin` | Staff: add / edit / remove cars, upload photos to Cloudinary |
 

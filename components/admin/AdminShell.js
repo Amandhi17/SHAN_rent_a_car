@@ -4,14 +4,13 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { site } from '@/lib/site';
-import { Home, Car, Calendar, Users, Mail, Tag, Cog, LogOut, Bell, Menu, X } from '../Icons';
+import { Home, Car, Calendar, Users, Tag, Cog, LogOut, Bell, Menu, X } from '../Icons';
 
 const nav = [
   ['/admin', 'Dashboard', Home],
   ['/admin/cars', 'Vehicles', Car],
   ['/admin/bookings', 'Bookings', Calendar, 'pending'],
   ['/admin/customers', 'Customers', Users],
-  ['/admin/messages', 'Messages', Mail, 'messages'],
   ['/admin/pricing', 'Pricing', Tag],
   ['/admin/settings', 'Settings', Cog],
 ];
@@ -26,7 +25,7 @@ export default function AdminShell({ counts, children }) {
   if (!counts || path === '/admin/login' || path === '/admin/reset') return children;
 
   const isActive = (href) => (href === '/admin' ? path === '/admin' : path.startsWith(href));
-  const alerts = (counts.pending || 0) + (counts.messages || 0);
+  const alerts = counts.pending || 0;
 
   return (
     <div className="adm">
@@ -56,7 +55,7 @@ export default function AdminShell({ counts, children }) {
         <header className="adm-top">
           <button className="adm-icon-btn adm-menu" onClick={() => setOpen(true)} aria-label="Open menu"><Menu /></button>
           <div className="adm-top-right">
-            <Link href={counts.pending ? '/admin/bookings?status=pending' : '/admin/messages'} className="adm-icon-btn adm-bell" aria-label={`${alerts} new`}>
+            <Link href="/admin/bookings?status=pending" className="adm-icon-btn adm-bell" aria-label={`${alerts} new`}>
               <Bell />{alerts > 0 && <i>{alerts > 9 ? '9+' : alerts}</i>}
             </Link>
             <div className="adm-user">
