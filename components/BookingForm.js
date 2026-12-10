@@ -116,7 +116,7 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
       <div><label className="lbl" htmlFor="b-name">Full name</label><input id="b-name" className="input" value={form.name} onChange={set('name')} required /></div>
       <div><label className="lbl" htmlFor="b-phone">Phone / WhatsApp</label><input id="b-phone" className="input" type="tel" inputMode="numeric" pattern="0[0-9]{9}" title="10-digit phone number, e.g. 0712345678" placeholder="07XXXXXXXX" value={form.phone} onChange={set('phone')} required /></div>
       {!compact && <div className="full"><label className="lbl" htmlFor="b-email">Email (optional)</label><input id="b-email" className="input" type="email" pattern={EMAIL_PATTERN} title="Email address, e.g. name@gmail.com" placeholder="name@gmail.com" value={form.email} onChange={set('email')} /></div>}
-      {!compact && <div className="full"><label className="lbl" htmlFor="b-notes">Flight number or notes (optional)</label><textarea id="b-notes" className="input" rows={3} value={form.notes} onChange={set('notes')} /></div>}
+      {!compact && <div className="full"><label className="lbl" htmlFor="b-notes">Notes (optional)</label><textarea id="b-notes" className="input" rows={3} value={form.notes} onChange={set('notes')} /></div>}
     </div>
   );
 
