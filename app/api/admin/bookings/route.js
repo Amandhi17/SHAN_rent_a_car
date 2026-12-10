@@ -8,6 +8,7 @@ import { add, activeBookingsForCar } from '@/lib/store';
 
 const overlaps = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+const lkr = (n) => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-LK');
 
 // Admin only: add a booking taken by phone or at the office.
 // Same checks as the website booking (car free, price worked out here), but it can be
@@ -31,6 +32,10 @@ export async function POST(req) {
   if (q.days < 1) return NextResponse.json({ error: 'Return date must be after the pick-up date.' }, { status: 400 });
   if (q.days > 90) return NextResponse.json({ error: 'Bookings can be up to 90 days.' }, { status: 400 });
 
+  const advance = Math.round(Number(body.advance) || 0);
+  if (advance < 0) return NextResponse.json({ error: 'Please enter a valid advance amount.' }, { status: 400 });
+  if (advance > q.total) return NextResponse.json({ error: `The advance can't be more than the total (${lkr(q.total)}).` }, { status: 400 });
+
   const status = ['pending', 'confirmed', 'completed'].includes(body.status) ? body.status : 'confirmed';
   if (status !== 'completed') {
     const existing = await activeBookingsForCar(car.slug);
@@ -52,6 +57,8 @@ export async function POST(req) {
     to: body.to,
     days: q.days,
     total: q.total,
+    advance,
+    ...(advance ? { advanceAt: now } : {}),
     name,
     phone,
     email: cleanEmail(body.email),

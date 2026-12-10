@@ -8,6 +8,7 @@ import { add, update, list, activeBookingsForCar } from '@/lib/store';
 import { niceDate } from '@/lib/format';
 
 const overlaps = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
+const lkr = (n) => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-LK');
 
 export async function POST(req) {
   let body;
@@ -60,10 +61,22 @@ export async function POST(req) {
   return NextResponse.json({ booking }, { status: 201 });
 }
 
-// used by the admin panel: pending → confirmed → completed (returned), or cancelled
+// used by the admin panel: pending → confirmed → completed (returned), or cancelled.
+// Send { id, advance } instead to record the advance the customer has paid.
 export async function PATCH(req) {
-  const { id, status } = await req.json().catch(() => ({}));
+  const body = await req.json().catch(() => ({}));
+  const { id, status } = body;
   if (!(await isLoggedIn())) return NextResponse.json({ error: 'Not allowed' }, { status: 401 });
+  if (body.advance !== undefined && status === undefined) {
+    const b = (await list('bookings')).find((x) => x.id === String(id || ''));
+    if (!b) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    const advance = Math.round(Number(body.advance));
+    if (!Number.isFinite(advance) || advance < 0) return NextResponse.json({ error: 'Please enter a valid amount.' }, { status: 400 });
+    if (advance > (Number(b.total) || 0)) return NextResponse.json({ error: `The advance can't be more than the total (${lkr(b.total)}).` }, { status: 400 });
+    const now = new Date().toISOString();
+    const row = await update('bookings', b.id, { advance, advanceAt: advance ? now : '', updatedAt: now });
+    return NextResponse.json({ booking: row });
+  }
   if (!['pending', 'confirmed', 'completed', 'cancelled'].includes(status)) return NextResponse.json({ error: 'Bad status' }, { status: 400 });
   // confirming blocks the dates on the website — make sure they aren't taken already
   if (status === 'confirmed') {

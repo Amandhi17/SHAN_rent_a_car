@@ -19,6 +19,8 @@ const addDays = (day, n) => {
   return d.toISOString().slice(0, 10);
 };
 const isActive = (b) => b.status === 'pending' || b.status === 'confirmed';
+const advanceOf = (b) => Math.max(0, Number(b.advance) || 0);
+const balanceOf = (b) => Math.max(0, (Number(b.total) || 0) - advanceOf(b));
 
 export default function BookingsAdmin({ initial, cars = [], today, startStatus = 'all', startQuery = '', prefill = null }) {
   const router = useRouter();
@@ -86,9 +88,19 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     router.refresh(); // update the sidebar numbers
   }
 
+  // record the advance the customer paid; returns an error message, or '' when saved
+  async function saveAdvance(b, amount) {
+    const res = await fetch('/api/bookings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, advance: amount }) }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok) return res?.status === 401 ? 'Your login has expired. Please log in again.' : data.error || 'Could not save the advance.';
+    setRows((all) => all.map((x) => (x.id === b.id ? { ...x, advance: data.booking.advance } : x)));
+    setMsg({ ok: amount > 0 ? `Advance of ${formatLKR(amount)} saved for ${b.id}. Balance to pay: ${formatLKR(balanceOf({ ...b, advance: amount }))}.` : `Advance removed for ${b.id}.`, err: '' });
+    return '';
+  }
+
   function exportCsv() {
-    const head = ['Ref', 'Requested', 'Status', 'Customer', 'Phone', 'Email', 'Vehicle', 'Pick-up', 'Return', 'Days', 'Location', 'Extras', 'Total (LKR)', 'Notes'];
-    const data = list.map((b) => [b.id, b.when, b.status, b.name, b.phone, b.email, b.carName, b.from, b.to, b.days, b.location, (b.extraLabels || []).join('; '), b.total, b.notes]);
+    const head = ['Ref', 'Requested', 'Status', 'Customer', 'Phone', 'Email', 'Vehicle', 'Pick-up', 'Return', 'Days', 'Location', 'Extras', 'Total (LKR)', 'Advance paid (LKR)', 'Balance (LKR)', 'Notes'];
+    const data = list.map((b) => [b.id, b.when, b.status, b.name, b.phone, b.email, b.carName, b.from, b.to, b.days, b.location, (b.extraLabels || []).join('; '), b.total, advanceOf(b), balanceOf(b), b.notes]);
     const csv = [head, ...data].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
@@ -105,6 +117,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     if (q.trim()) parts.push(`Search: "${q.trim()}"`);
     parts.push(`${list.length} booking${list.length === 1 ? '' : 's'}`);
     const value = list.filter((b) => b.status !== 'cancelled').reduce((s, b) => s + (Number(b.total) || 0), 0);
+    const paid = list.filter((b) => b.status !== 'cancelled').reduce((s, b) => s + advanceOf(b), 0);
     return exportPdf({
       title: 'Bookings Report',
       filename: `shan-bookings-${today}.pdf`,
@@ -117,10 +130,10 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
       ],
       columns: [
         { header: 'Ref', nowrap: true }, { header: 'Customer', bold: true }, { header: 'Phone', nowrap: true }, { header: 'Vehicle' }, { header: 'Pick-up', nowrap: true }, { header: 'Return', nowrap: true },
-        { header: 'Days', align: 'center' }, { header: 'Location' }, { header: 'Extras' }, { header: 'Status' }, { header: 'Total', align: 'right', nowrap: true },
+        { header: 'Days', align: 'center' }, { header: 'Location' }, { header: 'Extras' }, { header: 'Status' }, { header: 'Total', align: 'right', nowrap: true }, { header: 'Advance', align: 'right', nowrap: true }, { header: 'Balance', align: 'right', nowrap: true },
       ],
-      rows: list.map((b) => [b.id, b.name, b.phone, b.carName, niceDate(b.from, { weekday: false, year: true }), niceDate(b.to, { weekday: false, year: true }), b.days, b.location || '-', (b.extraLabels || []).join(', ') || '-', cap(b.status), formatLKR(b.total || 0)]),
-      totals: ['', 'Total (excl. cancelled)', '', '', '', '', '', '', '', '', formatLKR(value)],
+      rows: list.map((b) => [b.id, b.name, b.phone, b.carName, niceDate(b.from, { weekday: false, year: true }), niceDate(b.to, { weekday: false, year: true }), b.days, b.location || '-', (b.extraLabels || []).join(', ') || '-', cap(b.status), formatLKR(b.total || 0), advanceOf(b) ? formatLKR(advanceOf(b)) : '-', formatLKR(balanceOf(b))]),
+      totals: ['', 'Total (excl. cancelled)', '', '', '', '', '', '', '', '', formatLKR(value), formatLKR(paid), formatLKR(value - paid)],
       status: { col: 9, colors: { Pending: 'amber', Confirmed: 'green', Completed: 'blue', Cancelled: 'red' } },
     });
   }
@@ -201,7 +214,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
               <thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Dates</th><th>Total</th><th>Status</th><th className="r">Actions</th></tr></thead>
               <tbody>
                 {list.map((b) => (
-                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} />
+                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} onAdvance={saveAdvance} />
                 ))}
               </tbody>
             </table>
@@ -215,7 +228,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
   );
 }
 
-function BookingRow({ b, today, open, onToggle, actions }) {
+function BookingRow({ b, today, open, onToggle, actions, onAdvance }) {
   const soon = isActive(b) && (b.from === today ? 'Pick-up today' : b.to === today ? 'Return today' : b.from === addDays(today, 1) ? 'Pick-up tomorrow' : '');
   return (
     <>
@@ -233,7 +246,12 @@ function BookingRow({ b, today, open, onToggle, actions }) {
           {niceDate(b.from)} → {niceDate(b.to)}
           <small className="adm-sub">{b.days} {b.days === 1 ? 'day' : 'days'}{soon && <span className="adm-soon">{soon}</span>}</small>
         </td>
-        <td data-label="Total" className="adm-price num">{formatLKR(b.total)}</td>
+        <td data-label="Total" className="adm-price num">
+          {formatLKR(b.total)}
+          {advanceOf(b) > 0 && (balanceOf(b) > 0
+            ? <small className="adm-pay"><span>Advance {formatLKR(advanceOf(b))}</span><b>Balance {formatLKR(balanceOf(b))}</b></small>
+            : <small className="adm-pay"><b className="ok">Fully paid</b></small>)}
+        </td>
         <td data-label="Status"><Badge status={b.status} /></td>
         <td className={`r ca ${actions.length ? "" : "empty"}`}>
           <div className="adm-actions">
@@ -253,10 +271,49 @@ function BookingRow({ b, today, open, onToggle, actions }) {
               <div><small>Requested</small>{b.when}</div>
               <div className="wide"><small>Notes</small>{b.notes || '—'}</div>
             </div>
+            {b.status !== 'cancelled' && <AdvanceBox b={b} onSave={onAdvance} />}
           </td>
         </tr>
       )}
     </>
+  );
+}
+
+// advance payment: the owner types what the customer paid, the balance is worked out
+function AdvanceBox({ b, onSave }) {
+  const [val, setVal] = useState(advanceOf(b) ? String(advanceOf(b)) : '');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const total = Number(b.total) || 0;
+  const typed = Math.round(Number(val) || 0);
+  const changed = typed !== advanceOf(b);
+  async function save(amount) {
+    if (amount < 0) return setErr('Please enter a valid amount.');
+    if (amount > total) return setErr(`The advance can't be more than the total (${formatLKR(total)}).`);
+    setBusy(true);
+    setErr('');
+    const e = await onSave(b, amount);
+    setBusy(false);
+    if (e) setErr(e);
+    else setVal(amount ? String(amount) : '');
+  }
+  return (
+    <form className="adm-advance" onSubmit={(e) => { e.preventDefault(); save(typed); }}>
+      <div className="adm-advance-in">
+        <label className="lbl" htmlFor={`adv-${b.id}`}>Advance paid (Rs.)</label>
+        <div className="adm-advance-row">
+          <input id={`adv-${b.id}`} className="input" type="number" inputMode="numeric" min="0" max={total} step="1" placeholder="0" value={val} onChange={(e) => { setVal(e.target.value.replace(/[^0-9]/g, '')); setErr(''); }} />
+          <button className="btn btn-primary btn-sm" disabled={busy || !changed}>{busy ? 'Saving…' : 'Save'}</button>
+          {advanceOf(b) > 0 && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => save(0)}>Remove</button>}
+        </div>
+        {err && <p className="err">{err}</p>}
+      </div>
+      <div className="adm-advance-sum">
+        <div><span>Total</span><b>{formatLKR(total)}</b></div>
+        <div><span>Advance paid</span><b>− {formatLKR(Math.min(typed, total))}</b></div>
+        <div className="bal"><span>Balance to pay</span><b>{formatLKR(Math.max(0, total - typed))}</b></div>
+      </div>
+    </form>
   );
 }
 
@@ -328,7 +385,7 @@ function Timeline({ cars, rows, today, onPick }) {
 // "New booking" window for phone / walk-in bookings
 function NewBooking({ cars, today, initial, onClose, onDone }) {
   const usable = cars.filter((c) => !c.hidden);
-  const [f, setF] = useState({ car: usable[0]?.slug || '', from: addDays(today, 1), to: addDays(today, 4), name: '', phone: '', email: '', notes: '', status: 'confirmed', ...(initial || {}) });
+  const [f, setF] = useState({ car: usable[0]?.slug || '', from: addDays(today, 1), to: addDays(today, 4), name: '', phone: '', email: '', notes: '', status: 'confirmed', advance: '', ...(initial || {}) });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const car = cars.find((c) => c.slug === f.car);
@@ -344,6 +401,7 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
   async function submit(e) {
     e.preventDefault();
     if (!isValidEmail(f.email)) return setErr(EMAIL_RULE);
+    if (q && Number(f.advance) > q.total) return setErr(`The advance can't be more than the total (${formatLKR(q.total)}).`);
     setBusy(true);
     setErr('');
     const res = await fetch('/api/admin/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f) }).catch(() => null);
@@ -384,8 +442,12 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
               <div className="adm-newb-total">
                 <div><span>{q.days > 0 ? `${q.days} ${q.days === 1 ? 'day' : 'days'} × ${formatLKR(car.daily)}` : 'Choose valid dates'}</span><span>{formatLKR(q.base)}</span></div>
                 <div className="tot"><span>Total</span><span>{formatLKR(q.total)}</span></div>
+                {Number(f.advance) > 0 && <div><span>Advance paid</span><span>− {formatLKR(Number(f.advance))}</span></div>}
+                {Number(f.advance) > 0 && <div className="bal"><span>Balance to pay</span><span>{formatLKR(Math.max(0, q.total - Number(f.advance)))}</span></div>}
               </div>
             )}
+            <label className="lbl" style={{ marginTop: 14 }}>Advance paid (Rs.) <span className="note">optional</span></label>
+            <input className="input" type="number" inputMode="numeric" min="0" step="1" placeholder="0" value={f.advance} onChange={(e) => setF((x) => ({ ...x, advance: e.target.value.replace(/[^0-9]/g, '') }))} />
           </aside>
         </div>
         {err && <p className="err">{err}</p>}
