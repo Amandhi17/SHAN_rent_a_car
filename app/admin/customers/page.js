@@ -10,7 +10,7 @@ export default async function CustomersPage() {
   const people = customerProfiles(bookings, today);
   return (
     <>
-      <PageHead title="Customers" sub="Everyone who has booked, with their history and spend." />
+      <PageHead title="Customers" sub="Everyone who has booked, with their history. Total spent = advances paid + returned cars." />
       <CustomersAdmin people={people} today={today} />
     </>
   );
