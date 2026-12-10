@@ -937,3 +937,6 @@ a.adm-stat:hover { border-color: rgba(225,29,42,.45); transform: translateY(-2px
 .adm .admin-bar { background: var(--a-card); }
 .adm .admin-ok { color: #15803d; background: #ecfdf3; border-color: #bbf7d0; }
 @media (max-width: 640px) { .adm-hello-img { opacity: .12; } }
+/* vehicles page: three summary cards in one row */
+.adm-vsum.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 640px) { .adm-vsum.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .adm-vsum.three > div { flex-direction: column; align-items: flex-start; } }

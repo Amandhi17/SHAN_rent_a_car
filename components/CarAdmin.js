@@ -6,7 +6,7 @@ import { niceDate } from '@/lib/format';
 import { Badge, Empty } from './admin/ui';
 import ExportMenu from './admin/ExportMenu';
 import { exportPdf } from './admin/pdfExport';
-import { Search, Plus, Pencil, Trash, Seat, Eye, EyeOff, Lock, X, Check, Car, CheckCircle, Calendar, Tag, Gear, Fuel, Grid, List } from './Icons';
+import { Search, Plus, Pencil, Trash, Seat, Eye, EyeOff, Lock, X, Check, Car, CheckCircle, Calendar, Gear, Fuel, Grid, List } from './Icons';
 
 const blank = { slug: '', name: '', year: '', type: 'Hatchback', seats: 4, bags: '', transmission: 'Automatic', fuel: 'Petrol', daily: '', kmPerDay: 200, extraKm: '', deposit: '', driverOnly: false, hidden: false, images: [], summary: '', features: '', order: '' };
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
@@ -307,11 +307,10 @@ export default function CarAdmin({ initialCars, canSave, canUpload, statuses = {
         </form>
       )}
 
-      <div className="adm-vsum">
+      <div className="adm-vsum three">
         <div><span className="ic"><Car /></span><p><b>{cars.length}</b><small>Total vehicles · {types.length} categories</small></p></div>
         <div><span className="ic ok"><CheckCircle /></span><p><b>{counts.available}</b><small>Available now</small></p></div>
         <div><span className="ic"><Calendar /></span><p><b>{counts.booked}</b><small>Out on rent</small></p></div>
-        <div><span className="ic"><Tag /></span><p><b className="num">{formatLKR(avg)}</b><small>Average per day</small>{prices.length > 0 && <small>{formatLKR(Math.min(...prices))} – {formatLKR(Math.max(...prices))}</small>}</p></div>
       </div>
 
       <div className="adm-card adm-panel">
