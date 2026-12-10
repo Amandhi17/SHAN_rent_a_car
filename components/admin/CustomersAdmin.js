@@ -17,7 +17,6 @@ const TAGS = {
   lead: { label: 'Lead', cls: 't-lead' },
   inactive: { label: 'Inactive', cls: 't-inactive' },
 };
-const FILTERS = [['all', 'All'], ['vip', 'VIP'], ['repeat', 'Repeat'], ['new', 'New this month'], ['lead', 'Leads'], ['inactive', 'Inactive']];
 
 const initials = (name) => (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 function tone(key) {
@@ -35,7 +34,6 @@ function Tags({ tags }) {
 
 export default function CustomersAdmin({ people, today }) {
   const [q, setQ] = useState('');
-  const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('recent');
   const [open, setOpen] = useState(null);
 
@@ -63,10 +61,9 @@ export default function CustomersAdmin({ people, today }) {
       name: (a, b) => a.name.localeCompare(b.name),
     }[sort];
     return people
-      .filter((p) => filter === 'all' || p.tags.includes(filter))
       .filter((p) => !term || [p.name, p.phone, p.email].some((v) => String(v || '').toLowerCase().includes(term)))
       .sort(by);
-  }, [people, q, filter, sort]);
+  }, [people, q, sort]);
 
   const current = people.find((p) => p.key === open);
   useEffect(() => {
@@ -88,9 +85,9 @@ export default function CustomersAdmin({ people, today }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  // branded PDF report of the customers shown (same filters as the list)
+  // branded PDF report of the customers shown (same search as the list)
   function exportPdfReport() {
-    const parts = [FILTERS.find(([k]) => k === filter)?.[1] || 'All'];
+    const parts = [];
     if (q.trim()) parts.push(`Search: "${q.trim()}"`);
     parts.push(`${list.length} ${list.length === 1 ? 'person' : 'people'}`);
     return exportPdf({
@@ -131,11 +128,6 @@ export default function CustomersAdmin({ people, today }) {
             <ExportMenu onPdf={exportPdfReport} onCsv={exportCsv} disabled={!list.length} />
           </div>
         </div>
-        <div className="adm-tabs adm-tabs-wrap">
-          {FILTERS.map(([k, label]) => (
-            <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{label} <em>{counts[k] || 0}</em></button>
-          ))}
-        </div>
 
         {list.length === 0 ? (
           people.length === 0 ? (
@@ -144,7 +136,7 @@ export default function CustomersAdmin({ people, today }) {
               <b>No customers yet</b>
               <span>Customers appear here automatically after their first booking. People who send a message from the Contact page show up as leads.</span>
             </div>
-          ) : <Empty>No customers match these filters.</Empty>
+          ) : <Empty>No customers match your search.</Empty>
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table adm-custs adm-cards">
