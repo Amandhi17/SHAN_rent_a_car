@@ -141,21 +141,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      <section className="section tight" style={{ paddingTop: 0, paddingBottom: 88 }}>
-        <div className="wrap">
-          <div className="band">
-            <div>
-              <h2>Landing at the airport? We&apos;ll have the car waiting.</h2>
-              <p>Send us your flight number and we&apos;ll meet you at arrivals.</p>
-            </div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <a href={`https://wa.me/${site.phoneIntl}`} className="btn btn-light" target="_blank" rel="noreferrer"><span style={{ background: '#1fa855', borderRadius: 4, display: 'grid', placeItems: 'center', width: 22, height: 22 }}><WhatsApp size={15} /></span> WhatsApp us</a>
-              <a href={`tel:+${site.phoneIntl}`} className="btn btn-ghost"><Phone /> {site.phone}</a>
-            </div>
-          </div>
-        </div>
-      </section>
     </>
   );
 }
