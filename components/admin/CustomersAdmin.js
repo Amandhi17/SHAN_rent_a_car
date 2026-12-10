@@ -8,7 +8,7 @@ import { site } from '@/lib/site';
 import { Badge, Empty } from './ui';
 import ExportMenu from './ExportMenu';
 import { exportPdf } from './pdfExport';
-import { Search, WhatsApp, Phone, Mail, Users, Activity, Plus, X, Car, Calendar } from '../Icons';
+import { Search, WhatsApp, Phone, Mail, Users, X, Car, Calendar } from '../Icons';
 
 const TAGS = {
   vip: { label: 'VIP', cls: 't-vip' },
@@ -116,12 +116,6 @@ export default function CustomersAdmin({ people, today }) {
     <>
       <div className="adm-vsum three">
         <div><span className="ic"><Users /></span><p><b>{sum.customers}</b><small>Customers{sum.leads ? ` · ${sum.leads} lead${sum.leads === 1 ? '' : 's'}` : ''}</small></p></div>
-        <button className={`adm-sum-btn ${filter === 'repeat' ? 'on' : ''}`} onClick={() => setFilter(filter === 'repeat' ? 'all' : 'repeat')}>
-          <span className="ic ok"><Activity /></span><p><b>{sum.repeat}</b><small>Repeat customers{sum.customers ? ` · ${Math.round((sum.repeat / sum.customers) * 100)}%` : ''}</small></p>
-        </button>
-        <button className={`adm-sum-btn ${filter === 'new' ? 'on' : ''}`} onClick={() => setFilter(filter === 'new' ? 'all' : 'new')}>
-          <span className="ic"><Plus /></span><p><b>{sum.newMonth}</b><small>New this month</small></p>
-        </button>
       </div>
 
       <div className="adm-card adm-panel">
