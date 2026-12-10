@@ -63,7 +63,7 @@ export default async function Dashboard() {
       <div className="adm-stats">
         <Stat icon={Calendar} label="Waiting to confirm" value={s.pending} note={s.pending ? 'Tap to confirm them' : 'All done'} href="/admin/bookings?status=pending" />
         <Stat icon={CheckCircle} label="Cars free today" value={`${s.available} of ${shown.length}`} note={`${plural(s.out, 'car')} out on rent`} href="/admin/cars" />
-        <Stat icon={Wallet} label="Income this month" value={formatLKR(s.revenue)} note="From advances paid" href="/admin/bookings" />
+        <Stat icon={Wallet} label="Income this month" value={formatLKR(s.revenue)} note="Advances + returned cars" href="/admin/bookings" />
       </div>
 
       <div className="adm-grid">

@@ -20,7 +20,9 @@ const addDays = (day, n) => {
 };
 const isActive = (b) => b.status === 'pending' || b.status === 'confirmed';
 const advanceOf = (b) => Math.max(0, Number(b.advance) || 0);
-const balanceOf = (b) => Math.max(0, (Number(b.total) || 0) - advanceOf(b));
+// money received: full total once the car is returned, otherwise the advance
+const receivedOf = (b) => (b.status === 'completed' ? Number(b.total) || 0 : advanceOf(b));
+const balanceOf = (b) => (b.status === 'completed' ? 0 : Math.max(0, (Number(b.total) || 0) - advanceOf(b)));
 
 export default function BookingsAdmin({ initial, cars = [], today, startStatus = 'all', startQuery = '', prefill = null }) {
   const router = useRouter();
@@ -44,7 +46,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     pending: rows.filter((b) => b.status === 'pending').length,
     upcoming: rows.filter((b) => b.status === 'confirmed' && b.from >= today).length,
     out: rows.filter((b) => b.status === 'confirmed' && b.from <= today && today < b.to).length,
-    income: rows.filter((b) => b.status !== 'cancelled' && String(b.from).startsWith(month)).reduce((s, b) => s + advanceOf(b), 0), // advances paid
+    income: rows.filter((b) => b.status !== 'cancelled' && String(b.from).startsWith(month)).reduce((s, b) => s + receivedOf(b), 0), // money received
   }), [rows, today, month]);
 
   const counts = useMemo(() => {
@@ -248,7 +250,7 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance }) {
         </td>
         <td data-label="Total" className="adm-price num">
           {formatLKR(b.total)}
-          {advanceOf(b) > 0 && (balanceOf(b) > 0
+          {(advanceOf(b) > 0 || b.status === 'completed') && (balanceOf(b) > 0
             ? <small className="adm-pay"><span>Advance {formatLKR(advanceOf(b))}</span><b>Balance {formatLKR(balanceOf(b))}</b></small>
             : <small className="adm-pay"><b className="ok">Fully paid</b></small>)}
         </td>
@@ -271,7 +273,7 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance }) {
               <div><small>Requested</small>{b.when}</div>
               <div className="wide"><small>Notes</small>{b.notes || '—'}</div>
             </div>
-            {b.status !== 'cancelled' && <AdvanceBox b={b} onSave={onAdvance} />}
+            {['pending', 'confirmed'].includes(b.status) && <AdvanceBox b={b} onSave={onAdvance} />}
           </td>
         </tr>
       )}
