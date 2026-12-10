@@ -2,7 +2,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import SearchBar from '@/components/SearchBar';
 import CarCard from '@/components/CarCard';
-import { carTypes } from '@/lib/cars';
 import { getCars } from '@/lib/carsRepo';
 import { withAvailability } from '@/lib/availability';
 import { site } from '@/lib/site';
@@ -14,15 +13,6 @@ import { Arrow, Phone, WhatsApp, Car } from '@/components/Icons';
 export const dynamic = 'force-dynamic';
 export const metadata = { alternates: { canonical: '/' } };
 
-const catPhotos = {
-  Hatchback: '/cars/suzuki-swift.jpg',
-  Hybrid: '/cars/toyota-prius.jpg',
-  Sedan: '/cars/toyota-corolla.jpg',
-  SUV: '/cars/toyota-rav4.jpg',
-  Luxury: '/cars/toyota-land-cruiser.jpg',
-  Van: '/cars/toyota-hiace.jpg',
-};
-
 const faqs = [
   ['What do I need to rent a self-drive car?', 'A valid Sri Lankan driving licence, or an international driving permit together with your home licence (we help foreign visitors get the AA Sri Lanka recognition permit). You also need your NIC or passport.'],
   ['How many kilometres are included?', 'Each car includes 200 km per day. Extra kilometres are charged at the rate shown on each car page.'],
@@ -33,7 +23,6 @@ export default async function Home() {
   const cars = await withAvailability(await getCars());
   const featured = cars.slice(0, 6);
   const van = cars.find((c) => /van/i.test(c.type)) || cars[cars.length - 1];
-  const types = [...new Set([...carTypes, ...cars.map((c) => c.type)])];
 
   return (
     <>
@@ -69,29 +58,6 @@ export default async function Home() {
       </section>
 
       <section className="section">
-        <div className="wrap">
-          <div className="sec-head">
-            <div><p className="eyebrow">Browse by type</p><h2 className="h2">What are you driving?</h2></div>
-          </div>
-          <div className="cats">
-            {types.filter((t) => cars.some((c) => c.type === t)).map((t) => {
-              const list = cars.filter((c) => c.type === t);
-              const min = Math.min(...list.map((c) => c.daily));
-              return (
-                <Link key={t} href={`/fleet?type=${t}`} className="cat">
-                  <div style={{ position: 'relative', aspectRatio: '16/10', borderRadius: 6, overflow: 'hidden' }}>
-                    <Image src={list[0].images[0] || catPhotos[t]} alt={`${t} cars for rent in Kurunegala`} fill sizes="200px" style={{ objectFit: 'cover' }} />
-                  </div>
-                  <b>{t}</b>
-                  <span className="num">from {formatLKR(min)}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section className="section" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <div className="sec-head">
             <div><p className="eyebrow">Most booked</p><h2 className="h2">Popular cars this month</h2></div>
