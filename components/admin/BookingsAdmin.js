@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatLKR, quote } from '@/lib/pricing';
 import { niceDate } from '@/lib/format';
-import { waTo } from '@/lib/phone';
+import { waTo, phoneDigits } from '@/lib/phone';
 import { site } from '@/lib/site';
 import { Badge, Empty } from './ui';
 import ExportMenu from './ExportMenu';
@@ -341,7 +341,7 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
   const [err, setErr] = useState('');
   const car = cars.find((c) => c.slug === f.car);
   const q = car ? quote(car, f.from, f.to) : null;
-  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: k === 'phone' ? phoneDigits(e.target.value) : e.target.value }));
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -376,7 +376,7 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
             <div><label className="lbl">Pick-up date</label><input className="input" type="date" value={f.from} onChange={set('from')} required /></div>
             <div><label className="lbl">Return date</label><input className="input" type="date" value={f.to} min={f.from} onChange={set('to')} required /></div>
             <div><label className="lbl">Customer name</label><input className="input" value={f.name} onChange={set('name')} required /></div>
-            <div><label className="lbl">Phone / WhatsApp</label><input className="input" type="tel" placeholder="07X XXX XXXX" value={f.phone} onChange={set('phone')} required /></div>
+            <div><label className="lbl">Phone / WhatsApp</label><input className="input" type="tel" inputMode="numeric" pattern="0[0-9]{9}" title="10-digit phone number, e.g. 0712345678" placeholder="07XXXXXXXX" value={f.phone} onChange={set('phone')} required /></div>
             <div className="full"><label className="lbl">Email <span className="note">optional</span></label><input className="input" type="email" value={f.email} onChange={set('email')} /></div>
             <div className="full"><label className="lbl">Notes <span className="note">optional</span></label><textarea className="input" rows={2} value={f.notes} onChange={set('notes')} placeholder="Flight number, ID checked, advance paid…" /></div>
           </div>

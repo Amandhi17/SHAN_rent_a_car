@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isValidPhone, PHONE_RULE } from '@/lib/phone';
 import { getCar } from '@/lib/carsRepo';
 import { isLoggedIn } from '@/lib/auth';
 import { quote } from '@/lib/pricing';
@@ -17,12 +18,12 @@ export async function POST(req) {
 
   const car = await getCar(body.car);
   const name = String(body.name || '').trim().slice(0, 80);
-  const phone = String(body.phone || '').replace(/[^\d+ ]/g, '').trim();
+  const phone = String(body.phone || '').replace(/[\s-]/g, '');
   const today = new Date().toISOString().slice(0, 10);
 
   if (!car) return NextResponse.json({ error: 'Please choose a car.' }, { status: 400 });
   if (!name) return NextResponse.json({ error: 'Please enter your name.' }, { status: 400 });
-  if (phone.replace(/\D/g, '').length < 9) return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 });
+  if (!isValidPhone(phone)) return NextResponse.json({ error: PHONE_RULE }, { status: 400 });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(body.from) || !/^\d{4}-\d{2}-\d{2}$/.test(body.to)) return NextResponse.json({ error: 'Please choose your dates.' }, { status: 400 });
   if (body.from < today) return NextResponse.json({ error: 'Pick-up date cannot be in the past.' }, { status: 400 });
 

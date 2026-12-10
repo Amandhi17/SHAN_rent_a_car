@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { isValidPhone, PHONE_RULE } from '@/lib/phone';
 import { isLoggedIn } from '@/lib/auth';
 import { getCar } from '@/lib/carsRepo';
 import { quote } from '@/lib/pricing';
@@ -17,11 +18,11 @@ export async function POST(req) {
 
   const car = await getCar(String(body.car || ''), { includeHidden: true });
   const name = String(body.name || '').trim().slice(0, 80);
-  const phone = String(body.phone || '').replace(/[^\d+ ]/g, '').trim();
+  const phone = String(body.phone || '').replace(/[\s-]/g, '');
 
   if (!car) return NextResponse.json({ error: 'Please choose a car.' }, { status: 400 });
   if (!name) return NextResponse.json({ error: "Please enter the customer's name." }, { status: 400 });
-  if (phone.replace(/\D/g, '').length < 9) return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 });
+  if (!isValidPhone(phone)) return NextResponse.json({ error: PHONE_RULE }, { status: 400 });
   if (!isDate(body.from) || !isDate(body.to)) return NextResponse.json({ error: 'Please choose the dates.' }, { status: 400 });
 
   const q = quote(car, body.from, body.to);
