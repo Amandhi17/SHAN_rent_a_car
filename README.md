@@ -20,7 +20,7 @@ npm run build && npm start   # production
    ```
    npm run seed
    ```
-5. `npm run build && npm start` — bookings, messages and cars now come from MongoDB.
+5. `npm run build && npm start` — bookings and cars now come from MongoDB.
 6. On Netlify: *Site configuration → Environment variables* → add the same keys as in `.env.local`, then redeploy.
 
 Without these keys the site still runs: it uses the built-in car list (`lib/cars.js`) and saves bookings to `data/*.json` (local only).
@@ -33,13 +33,13 @@ Without these keys the site still runs: it uses the built-in car list (`lib/cars
 | `/fleet` | All cars with filters (type, gearbox, seats, max price, search, sort) |
 | `/fleet/[car]` | Car details, photos, rates table, live price calculator and booking form |
 | `/book` | Full booking page: choose car, dates, extras, details |
-| `/contact` | Contact details, map and a message form (opens WhatsApp) |
+| `/contact` | Contact details and map |
 | `/admin/login` | Staff login: phone number (`ADMIN_PHONES`) + password (`ADMIN_KEY`) |
 | `/admin` | Staff: add / edit / remove cars, upload photos to Cloudinary |
 
 ## Where things live
 
-- Database connection → `lib/db.js` · bookings & messages → `lib/store.js` · cars → `lib/carsRepo.js`
+- Database connection → `lib/db.js` · bookings → `lib/store.js` · cars → `lib/carsRepo.js`
 - Cloudinary upload → `lib/cloudinary.js`, `app/api/upload/route.js`
 - Business name, phone, address, hours, extras → `lib/site.js`
 - Built-in car list (used for the seed and when no database is set) → `lib/cars.js`

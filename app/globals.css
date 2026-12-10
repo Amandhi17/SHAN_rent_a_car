@@ -317,3 +317,6 @@ input[type=range] { width: 100%; accent-color: var(--brand); }
 
 /* let grid columns shrink on small screens */
 .detail > *, .book-layout > *, .fleet > *, .contact > *, .split > *, .hero-grid > * { min-width: 0; }
+/* contact page: details on the left, map on the right */
+.contact-map { margin-top: 0; height: auto; min-height: 420px; }
+@media (max-width: 1024px) { .contact-map { min-height: 300px; } }

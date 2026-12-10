@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import ContactForm from '@/components/ContactForm';
 import { site } from '@/lib/site';
 import { getCars } from '@/lib/carsRepo';
 import { businessSchema, breadcrumbSchema, ogImage } from '@/lib/seo';
@@ -36,11 +35,10 @@ export default async function ContactPage() {
           <div className="info-row"><Pin /><div><span>Office</span><b>{site.address}</b></div></div>
           {site.hours && <div className="info-row"><Clock /><div><span>Hours</span><b>{site.hours}</b></div></div>}
           <a className="btn btn-wa" style={{ marginTop: 20 }} href={`https://wa.me/${site.phoneIntl}`} target="_blank" rel="noreferrer"><WhatsApp size={20} /> Chat on WhatsApp</a>
-          <div className="map">
-            <iframe title="Map" loading="lazy" src={`https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=15&output=embed`} />
-          </div>
         </div>
-        <ContactForm />
+        <div className="map contact-map">
+          <iframe title="Map" loading="lazy" src={`https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=15&output=embed`} />
+        </div>
       </div>
     </>
   );
