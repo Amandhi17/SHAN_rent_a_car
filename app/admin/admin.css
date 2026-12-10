@@ -631,17 +631,9 @@ a.adm-stat:hover { border-color: rgba(225,29,42,.45); transform: translateY(-2px
 .adm-pricing .adm-veh { padding-top: 2px; }
 .adm-savebar { position: sticky; bottom: 16px; z-index: 20; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -6px 0 18px; padding: 12px 16px; border-radius: 14px; border: 1px solid rgba(245,158,11,.35); background: rgba(255,255,255,.97); backdrop-filter: blur(8px); box-shadow: 0 14px 40px rgba(15,23,42,.12); font-size: 14px; }
 .adm-savebar b { color: var(--a-amber); }
-.adm-pchart { display: grid; gap: 12px; }
-.adm-pchart > div { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: 13.5px; }
-.adm-pchart .name { color: var(--a-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.adm-pchart .adm-bar { height: 10px; }
-.adm-pchart b { font-weight: 600; min-width: 92px; text-align: right; }
-.adm-quote .adm-chips button:disabled { opacity: .7; cursor: default; }
 @media (max-width: 760px) {
   .adm-bulk-form { width: 100%; }
   .adm-bulk-form .adm-select { flex: 1 1 140px; }
-  .adm-pchart > div { grid-template-columns: minmax(0, 100px) minmax(0, 1fr) auto; gap: 8px; }
-  .adm-pchart b { min-width: 0; }
   .adm-savebar { bottom: 10px; }
 }
 

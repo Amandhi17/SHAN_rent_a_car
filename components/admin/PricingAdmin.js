@@ -1,9 +1,9 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { formatLKR, quote } from '@/lib/pricing';
-import { Empty, Card } from './ui';
-import { Tag, Activity, Zap, Wallet, Car } from '../Icons';
+import { formatLKR } from '@/lib/pricing';
+import { Empty } from './ui';
+import { Tag, Activity, Zap, Wallet } from '../Icons';
 
 const FIELDS = [['daily', 'Price / day', 100], ['kmPerDay', 'Km / day', 10], ['extraKm', 'Extra km', 5]];
 const pick = (c) => Object.fromEntries(FIELDS.map(([k]) => [k, String(c[k] ?? 0)]));
@@ -74,8 +74,6 @@ export default function PricingAdmin({ cars: initialCars, canSave }) {
 
   if (cars.length === 0) return <div className="adm-card adm-panel"><Empty>No vehicles yet. Add cars on the Vehicles page first.</Empty></div>;
 
-  const maxDaily = Math.max(1, ...cars.map((c) => Number(edit[c.slug].daily) || 0));
-  const byPrice = [...cars].sort((a, b) => (Number(edit[b.slug].daily) || 0) - (Number(edit[a.slug].daily) || 0));
 
   return (
     <>
@@ -160,59 +158,6 @@ export default function PricingAdmin({ cars: initialCars, canSave }) {
           <button className="btn btn-primary btn-sm" onClick={saveAll} disabled={!canSave || !!saving}>Save all changes</button>
         </div>
       )}
-
-      <div className="adm-grid two">
-        <Card title="Daily price comparison" icon={Car}>
-          <div className="adm-pchart">
-            {byPrice.map((c) => {
-              const v = Number(edit[c.slug].daily) || 0;
-              return (
-                <div key={c.slug} title={`${c.name}: ${formatLKR(v)} per day`}>
-                  <span className="name">{c.name}</span>
-                  <span className="adm-bar"><span style={{ width: `${(v / maxDaily) * 100}%` }} /></span>
-                  <b className="num">{formatLKR(v)}</b>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-        <QuoteCalc cars={cars} edit={edit} />
-      </div>
     </>
-  );
-}
-
-// Quick price check for phone enquiries
-function QuoteCalc({ cars, edit }) {
-  const [slug, setSlug] = useState(cars[0]?.slug);
-  const [days, setDays] = useState('3');
-  const car = cars.find((c) => c.slug === slug) || cars[0];
-  const q = useMemo(() => {
-    const n = Math.min(90, Math.max(1, Number(days) || 1));
-    const from = '2030-01-01';
-    const to = new Date(Date.UTC(2030, 0, 1 + n)).toISOString().slice(0, 10);
-    return quote({ daily: Number(edit[car.slug].daily) || 0 }, from, to);
-  }, [car, days, edit]);
-
-  return (
-    <Card title="Quote calculator" icon={Wallet}>
-      <div className="adm-quote">
-        <div className="form-grid">
-          <div className="full"><label className="lbl">Vehicle</label>
-            <select className="input" value={car.slug} onChange={(e) => setSlug(e.target.value)}>
-              {cars.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-            </select>
-          </div>
-          <div className="full"><label className="lbl">Number of days</label>
-            <input className="input" type="number" min="1" max="90" value={days} onChange={(e) => setDays(e.target.value)} />
-          </div>
-        </div>
-        <div className="adm-newb-total" style={{ marginTop: 12 }}>
-          <div><span>{q.days} {q.days === 1 ? 'day' : 'days'} × {formatLKR(Number(edit[car.slug].daily) || 0)}</span><span>{formatLKR(q.base)}</span></div>
-          <div className="tot"><span>Customer pays</span><span>{formatLKR(q.total)}</span></div>
-          <div><span className="adm-muted">Includes {Number(edit[car.slug].kmPerDay) * q.days} km · extra km {formatLKR(Number(edit[car.slug].extraKm) || 0)}</span><span /></div>
-        </div>
-      </div>
-    </Card>
   );
 }
