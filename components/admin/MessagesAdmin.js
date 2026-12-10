@@ -6,7 +6,7 @@ import { waTo } from '@/lib/phone';
 import { site } from '@/lib/site';
 import { formatLKR } from '@/lib/pricing';
 import { Badge } from './ui';
-import { WhatsApp, Phone, Check, Search, Mail, CheckCircle, Calendar, Clock, Plus, ArrowLeft, Users } from '../Icons';
+import { WhatsApp, Phone, Check, Search, Mail, CheckCircle, Calendar, Plus, ArrowLeft, Users } from '../Icons';
 
 const initials = (name) => (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 function tone(key) {
@@ -63,7 +63,7 @@ export default function MessagesAdmin({ initial, stats }) {
 
   return (
     <>
-      <div className="adm-vsum">
+      <div className="adm-vsum three">
         <button className={`adm-sum-btn ${tab === 'new' ? 'on' : ''}`} onClick={() => setTab('new')}>
           <span className="ic warn"><Mail /></span><p><b>{counts.new}</b><small>New — waiting for reply</small></p>
         </button>
@@ -71,7 +71,6 @@ export default function MessagesAdmin({ initial, stats }) {
           <span className="ic ok"><CheckCircle /></span><p><b>{counts.done}</b><small>Replied</small></p>
         </button>
         <div><span className="ic"><Calendar /></span><p><b>{stats.week}</b><small>Received in the last 7 days</small></p></div>
-        <div><span className="ic"><Clock /></span><p><b>{stats.avgReply}</b><small>Average reply time</small></p></div>
       </div>
 
       <div className={`adm-card adm-inbox ${mobileOpen ? 'show-detail' : ''}`}>
