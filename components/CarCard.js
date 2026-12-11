@@ -2,12 +2,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { formatLKR } from '@/lib/pricing';
 import { niceDate } from '@/lib/format';
-import { Seat, Gear, Fuel } from './Icons';
+import { Seat, Gear, Fuel, Arrow } from './Icons';
 
 const overlaps = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
 
 // avail comes from lib/availability.js. dates = the customer's searched dates (optional).
-export default function CarCard({ car, query = '', dates = null }) {
+// compact = the smaller card used on the home page.
+export default function CarCard({ car, query = '', dates = null, compact = false }) {
   const avail = car.avail;
   let state = avail?.state || 'available';
   let note = '';
@@ -26,9 +27,9 @@ export default function CarCard({ car, query = '', dates = null }) {
   const short = (d) => niceDate(d, { weekday: false });
 
   return (
-    <Link href={`/fleet/${car.slug}${query}`} className={`car ${booked ? 'is-booked' : ''}`}>
+    <Link href={`/fleet/${car.slug}${query}`} className={`car${compact ? ' car-sm' : ''}${booked ? ' is-booked' : ''}`}>
       <div className="car-img">
-        <Image src={car.images[0]} alt={`${car.name} ${String(car.type || '').toLowerCase()} for rent in Kurunegala`} fill sizes="(max-width: 720px) 100vw, 400px" />
+        <Image src={car.images[0]} alt={`${car.name} ${String(car.type || '').toLowerCase()} for rent in Kurunegala`} fill sizes={compact ? '(max-width: 560px) 80vw, (max-width: 1100px) 50vw, 300px' : '(max-width: 720px) 100vw, 400px'} />
         <span className="badge">{car.type}</span>
         {avail && (
           <span className={`car-avail ${booked ? 'off' : soon ? 'soon' : 'on'}`}>
@@ -46,7 +47,7 @@ export default function CarCard({ car, query = '', dates = null }) {
         </div>
         <div className="car-foot">
           <div className="price num"><b>{formatLKR(car.daily)}</b> <span>/ day</span></div>
-          <span className="link">{booked ? 'See free dates' : car.driverOnly ? 'With driver' : 'View car'}</span>
+          <span className="link">{booked ? 'See free dates' : car.driverOnly ? 'With driver' : 'View car'}{compact && <Arrow />}</span>
         </div>
       </div>
     </Link>
