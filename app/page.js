@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import SearchBar from '@/components/SearchBar';
-import CarCard from '@/components/CarCard';
+import PopularCard from '@/components/PopularCard';
 import { getCars } from '@/lib/carsRepo';
 import { withAvailability } from '@/lib/availability';
 import { site } from '@/lib/site';
@@ -21,7 +21,7 @@ const faqs = [
 
 export default async function Home() {
   const cars = await withAvailability(await getCars());
-  const featured = cars.slice(0, 8);
+  const featured = cars.slice(0, 6);
   const van = cars.find((c) => /van/i.test(c.type)) || cars[cars.length - 1];
 
   return (
@@ -63,8 +63,8 @@ export default async function Home() {
             <div><p className="eyebrow">Most booked</p><h2 className="h2">Popular cars this month</h2></div>
             <Link href="/fleet" className="link">View all {cars.length} models →</Link>
           </div>
-          <div className="grid-cars grid-cars-sm">
-            {featured.map((c) => <CarCard key={c.slug} car={c} compact />)}
+          <div className="grid-pop">
+            {featured.map((c) => <PopularCard key={c.slug} car={c} />)}
           </div>
         </div>
       </section>
