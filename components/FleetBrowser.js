@@ -4,6 +4,9 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import CarCard from './CarCard';
 import { carTypes } from '@/lib/cars';
 import { formatLKR } from '@/lib/pricing';
+import { Search, Car, Cog, Users, Tag } from './Icons';
+
+const Refresh = () => (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>);
 
 
 export default function FleetBrowser({ cars }) {
@@ -43,28 +46,28 @@ export default function FleetBrowser({ cars }) {
   return (
     <div className="fleet">
       <aside className="filters">
-        <h4>Search</h4>
-        <input className="input" placeholder="e.g. Prius" value={q} onChange={(e) => setQ(e.target.value)} />
-        <h4>Car type</h4>
+        <h4><Search /> Search</h4>
+        <div className="fl-search"><Search /><input className="input" placeholder="e.g. Aqua, Wagon R" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cars" /></div>
+        <h4><Car /> Car type</h4>
         <div className="chips">
           {typeList.map((t) => <button key={t} className={`chip ${types.includes(t) ? 'on' : ''}`} onClick={() => toggle(t)}>{t}</button>)}
         </div>
-        <h4>Gearbox</h4>
+        <h4><Cog /> Gearbox</h4>
         <div className="chips">
           {['', 'Automatic', 'Manual'].map((t) => <button key={t || 'any'} className={`chip ${trans === t ? 'on' : ''}`} onClick={() => setTrans(t)}>{t || 'Any'}</button>)}
         </div>
-        <h4>Seats</h4>
+        <h4><Users /> Seats</h4>
         <div className="chips">
           {[0, 5, 7, 12].map((n) => <button key={n} className={`chip ${seats === n ? 'on' : ''}`} onClick={() => setSeats(n)}>{n ? `${n}+` : 'Any'}</button>)}
         </div>
-        <h4>Max price per day</h4>
+        <h4><Tag /> Max price per day</h4>
         <input type="range" min={minPrice} max={maxPrice} step={500} value={budget} onChange={(e) => setBudget(+e.target.value)} />
         <div className="range-row num"><span>{formatLKR(minPrice)}</span><b style={{ color: 'var(--ink)' }}>{formatLKR(budget)}</b></div>
-        <button className="btn btn-ghost btn-block" style={{ marginTop: 20 }} onClick={reset}>Clear filters</button>
+        <button className="fl-clear" onClick={reset}><Refresh /> Clear filters</button>
       </aside>
       <div>
         <div className="fleet-bar">
-          <p><b style={{ color: 'var(--ink)' }}>{list.length}</b> {list.length === 1 ? 'car' : 'cars'} available</p>
+          <p className="fl-count"><b className="num">{list.length}</b> {list.length === 1 ? 'car' : 'cars'} available</p>
           <select className="input" value={sort} onChange={(e) => setSort(e.target.value)}>
             <option value="price-asc">Price: low to high</option>
             <option value="price-desc">Price: high to low</option>
