@@ -30,7 +30,7 @@ export default function PopularCard({ car, priority = false }) {
           fill
           quality={90}
           priority={priority}
-          sizes="(max-width: 640px) 94vw, (max-width: 1100px) 47vw, 400px"
+          sizes="(max-width: 560px) 76vw, (max-width: 820px) 48vw, (max-width: 1100px) 32vw, 320px"
         />
         {avail && (
           <span className={`pc-avail ${booked ? 'off' : state === 'soon' ? 'soon' : 'on'}`}>

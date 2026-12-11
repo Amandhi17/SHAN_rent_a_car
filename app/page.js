@@ -21,7 +21,7 @@ const faqs = [
 
 export default async function Home() {
   const cars = await withAvailability(await getCars());
-  const featured = cars.slice(0, 6);
+  const featured = cars.slice(0, 8);
   const van = cars.find((c) => /van/i.test(c.type)) || cars[cars.length - 1];
 
   return (

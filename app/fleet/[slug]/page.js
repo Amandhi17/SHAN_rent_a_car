@@ -39,7 +39,7 @@ export default async function CarPage({ params, searchParams }) {
   const { avail } = car;
   const upcoming = (avail.ranges || []).filter((r) => avail.state !== 'booked' || r.from >= avail.until);
 
-  const similar = cars.filter((c) => c.slug !== car.slug && (c.type === car.type || Math.abs(c.daily - car.daily) < 6000)).slice(0, 3);
+  const similar = cars.filter((c) => c.slug !== car.slug && (c.type === car.type || Math.abs(c.daily - car.daily) < 6000)).slice(0, 4);
 
   const stateCls = avail.state === 'booked' ? 'off' : avail.state === 'soon' ? 'soon' : 'on';
   const stateLabel = avail.state === 'booked' ? `Booked until ${niceDate(avail.until, { weekday: false })}` : avail.state === 'soon' ? 'Free today' : 'Available now';
