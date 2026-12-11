@@ -138,12 +138,29 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
 
   if (compact) {
     return (
-      <form className="book-card" onSubmit={submit}>
-        <div className="price num" style={{ marginBottom: 16 }}><b>{formatLKR(car.daily)}</b> <span>/ day</span></div>
-        {dates}
-        {summary}
-        {contact}
-        <div style={{ marginTop: 14 }}>{submitBtn}</div>
+      <form className="book-card bc" onSubmit={submit}>
+        <div className="bc-price num"><b>{formatLKR(car.daily)}</b> <span>/ day</span></div>
+        <div className="bk-grid bc-dates">
+          <div><label className="bk-lbl" htmlFor="b-from">Pick-up date</label><input id="b-from" className="input" type="date" value={from} min={iso(today)} onChange={(e) => setFrom(e.target.value)} required /></div>
+          <div><label className="bk-lbl" htmlFor="b-to">Return date</label><input id="b-to" className="input" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} required /></div>
+        </div>
+        <div className="bk-sum-row num"><span>{formatLKR(car.daily)} × {q.days} {q.days === 1 ? 'day' : 'days'}</span><span>{formatLKR(q.base)}</span></div>
+        <div className="bk-sum-total num"><span>Total</span><b>{formatLKR(q.total)}</b></div>
+        <div className="bk-sum-km"><span><Car /> {car.kmPerDay} km / day included</span><span><Tag /> Extra km {formatLKR(car.extraKm)}</span></div>
+        <h3 className="bc-h"><User /> Your details</h3>
+        <label className="bk-lbl" htmlFor="b-name">Full name</label>
+        <input id="b-name" className="input" placeholder="Enter your full name" value={form.name} onChange={set('name')} required />
+        <label className="bk-lbl bc-gap" htmlFor="b-phone">Phone / WhatsApp</label>
+        <div className="bc-phone"><WhatsApp size={18} /><input id="b-phone" className="input" type="tel" inputMode="numeric" pattern="0[0-9]{9}" title="10-digit phone number, e.g. 0712345678" placeholder="07XXXXXXXX" value={form.phone} onChange={set('phone')} required /></div>
+        {clash && (
+          <div className="bf-clash" role="alert" style={{ marginTop: 14 }}>
+            <b>Not available for these dates</b>
+            <span>This car is booked {nice(clash.from)} – {nice(clash.to)}. {clash.from > iso(today) ? `Choose a return date on or before ${nice(clash.from)}, or pick up from ${nice(clash.to)}.` : `You can pick it up from ${nice(clash.to)}.`}</span>
+          </div>
+        )}
+        <button className="bk-wa bc-wa" type="submit" disabled={state.status === 'sending' || q.days < 1 || !!clash}>{state.status === 'sending' ? 'Sending…' : <><WhatsApp size={20} /> Book on WhatsApp</>}</button>
+        {state.error && <p className="err">{state.error}</p>}
+        <p className="bk-note"><Info /> Your details open in WhatsApp — just press Send. No payment now.</p>
       </form>
     );
   }

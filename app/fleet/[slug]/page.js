@@ -12,7 +12,9 @@ import { site } from '@/lib/site';
 
 export const dynamic = 'force-dynamic';
 import { formatLKR } from '@/lib/pricing';
-import { Check, Calendar, Seat, Gear, Fuel, Car } from '@/components/Icons';
+import { Check, Calendar, Seat, Gear, Fuel, Car, Tag, Home, Chevron } from '@/components/Icons';
+
+const Star = (p) => (<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>);
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -56,7 +58,7 @@ export default async function CarPage({ params, searchParams }) {
     <>
       <JsonLd data={[carSchema(car), breadcrumbSchema([['Home', '/'], ['Our cars', '/fleet'], [car.name, `/fleet/${car.slug}`]])]} />
       <div className="wrap">
-        <div className="crumbs cd-crumbs"><Link href="/">Home</Link> / <Link href="/fleet">Our cars</Link> / {car.name}</div>
+        <div className="crumbs ct-crumbs cd-crumbs"><Link href="/"><Home /> Home</Link> <Chevron className="ct-sep" /> <Link href="/fleet">Our cars</Link> <Chevron className="ct-sep" /> <span>{car.name}</span></div>
         <div className="detail cd">
           <div className="cd-main">
             <header className="cd-head">
@@ -79,31 +81,29 @@ export default async function CarPage({ params, searchParams }) {
 
             <div className="cd-cards">
               <section className="cd-card">
-                <h2>Price &amp; mileage</h2>
+                <h2><Tag className="cd-h-ic" /> Price &amp; mileage</h2>
                 <dl className="cd-rates num">
                   <div><dt>Daily rental price</dt><dd>{formatLKR(car.daily)} <small>/ day</small></dd></div>
                   <div><dt>Mileage included</dt><dd>{car.kmPerDay} km <small>/ day</small></dd></div>
                   <div><dt>Extra km charge</dt><dd>{formatLKR(car.extraKm)} <small>/ km</small></dd></div>
                 </dl>
               </section>
-              <section className="cd-card">
-                <h2>Availability</h2>
-                <p className={`cd-avail ${stateCls}`}><i />{stateLabel}</p>
-                <p className="cd-note">{stateNote}</p>
-                {upcoming.length > 0 && (
-                  <div className="cd-booked">
-                    <small><Calendar /> Already booked</small>
-                    <div>{upcoming.slice(0, 6).map((r) => <span key={r.from + r.to}>{niceDate(r.from, { weekday: false })} – {niceDate(r.to, { weekday: false })}</span>)}</div>
-                  </div>
+              <section className="cd-card cd-feats">
+                <h2><Star className="cd-h-ic" /> Features</h2>
+                {car.features?.length > 0 ? (
+                  <ul>{car.features.map((f) => <li key={f}><span><Check /></span>{f}</li>)}</ul>
+                ) : (
+                  <p className="cd-note">{car.seats} seats · {car.transmission} · {car.fuel}</p>
                 )}
               </section>
             </div>
 
-            {car.features?.length > 0 && (
-              <section className="cd-card cd-feats">
-                <h2>Features</h2>
-                <ul>{car.features.map((f) => <li key={f}><Check /> {f}</li>)}</ul>
-              </section>
+            {(avail.state !== 'available' || upcoming.length > 0) && (
+              <div className={`cd-availbar ${stateCls}`}>
+                <Calendar />
+                <p><b>{stateLabel}.</b> {stateNote}</p>
+                {upcoming.length > 0 && <div>{upcoming.slice(0, 6).map((r) => <span key={r.from + r.to}>{niceDate(r.from, { weekday: false })} – {niceDate(r.to, { weekday: false })}</span>)}</div>}
+              </div>
             )}
           </div>
           <BookingForm cars={cars} carSlug={car.slug} initial={{ from: sp.from, to: sp.to }} compact />
@@ -113,7 +113,7 @@ export default async function CarPage({ params, searchParams }) {
       {similar.length > 0 && (
         <section className="section cd-similar">
           <div className="wrap">
-            <div className="sec-head"><div><p className="eyebrow">Also consider</p><h2 className="h2">Similar cars</h2></div><Link href="/fleet" className="link">See all cars →</Link></div>
+            <div className="sec-head"><div><p className="eyebrow cd-eyebrow">Also consider</p><h2 className="h2">Similar cars</h2></div><Link href="/fleet" className="link">See all cars →</Link></div>
             <div className="grid-pop">{similar.map((c) => <PopularCard key={c.slug} car={c} />)}</div>
           </div>
         </section>

@@ -853,3 +853,64 @@ h1, h2, .h2, .page-head h1, .band h2 { font-weight: 700; letter-spacing: -0.02em
 @media (max-width: 1240px) { .fleet .grid-cars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1024px) { .fleet { grid-template-columns: 1fr; } .filters { position: static; } }
 @media (max-width: 600px) { .fleet .grid-cars { grid-template-columns: 1fr; } }
+
+/* ---- Car page v2 (gallery with thumbs, cards, booking card) ---- */
+.cd-crumbs { margin-top: 24px; }
+.gal { display: grid; gap: 10px; }
+.gal.many { grid-template-columns: minmax(0, 1fr) 150px; }
+.cd .gal .gallery-main { aspect-ratio: 16 / 10; }
+.gallery-main .gallery-photo { object-fit: cover; }
+.gallery-main.tall .gallery-photo { object-fit: contain; }
+.gallery-main .gallery-blur { opacity: 0; transition: opacity .2s; }
+.gallery-main.tall .gallery-blur { opacity: 1; }
+.gal-arrow { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 40px; height: 40px; margin-top: -20px; border-radius: 50%; cursor: pointer; color: #fff; background: rgba(10,10,11,.7); border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(6px); transition: background .2s, border-color .2s; }
+.gal-arrow:hover { background: rgba(10,10,11,.9); border-color: rgba(255,255,255,.5); }
+.gal-arrow.prev { left: 12px; } .gal-arrow.next { right: 12px; }
+.gal-count { position: absolute; right: 12px; bottom: 12px; z-index: 2; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; background: rgba(10,10,11,.7); }
+.gal-thumbs { display: grid; grid-auto-rows: 1fr; gap: 10px; max-height: 100%; overflow-y: auto; scrollbar-width: none; }
+.gal-thumb { position: relative; overflow: hidden; min-height: 70px; border-radius: 10px; cursor: pointer; padding: 0; background: #1b1b1e; border: 2px solid transparent; opacity: .75; transition: opacity .2s, border-color .2s; }
+.gal-thumb img { object-fit: cover; }
+.gal-thumb:hover { opacity: 1; }
+.gal-thumb.on { opacity: 1; border-color: var(--brand); }
+.cd-card h2 { display: flex; align-items: center; gap: 9px; }
+.cd-h-ic { width: 18px; height: 18px; color: var(--brand); flex: none; }
+.cd .cd-feats { margin-top: 0; }
+.cd .cd-feats ul { display: grid; gap: 10px; }
+.cd .cd-feats li { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; border-radius: 0; font-size: 14px; color: #e4e4e7; }
+.cd .cd-feats li > span { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: rgba(74,222,128,.1); }
+.cd .cd-feats li svg { width: 14px; height: 14px; color: #4ade80; stroke-width: 2.6; }
+.cd-availbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: #141417; border: 1px solid rgba(255,255,255,.07); }
+.cd-availbar > svg { width: 18px; height: 18px; flex: none; color: #d4d4d8; }
+.cd-availbar p { flex: 1; min-width: 220px; font-size: 13.5px; color: #a1a1aa; }
+.cd-availbar p b { color: #fff; }
+.cd-availbar.off p b { color: #fca5a5; } .cd-availbar.soon p b { color: #fdba74; } .cd-availbar.on p b { color: #4ade80; }
+.cd-availbar p strong { color: #fff; font-weight: 600; }
+.cd-availbar > div { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; padding-left: 30px; }
+.cd-availbar > div span { padding: 3px 9px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: #e4e4e7; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+.cd-eyebrow { flex-direction: row-reverse; justify-content: flex-end; }
+.cd-eyebrow::after { width: 44px !important; background: var(--brand) !important; }
+/* booking card on the car page */
+.bc { padding: 22px; }
+.bc-price b { font-size: 28px; font-weight: 800; color: #fff; letter-spacing: -.01em; }
+.bc-price span { font-size: 14px; color: #8b8b94; }
+.bc-dates { margin-top: 16px; gap: 12px; }
+.bc .bk-lbl { font-size: 13.5px; }
+.bc .input { height: 44px; border-radius: 10px; background: #0c0c0e; border-color: rgba(255,255,255,.14); color: #fff; }
+.bc .input::placeholder { color: #71717a; }
+.bc .input:focus { border-color: rgba(255,255,255,.45); box-shadow: 0 0 0 3px rgba(255,255,255,.06); }
+.bc .bk-sum-row { padding: 14px 0 12px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.bc .bk-sum-total { padding: 14px 0 6px; }
+.bc .bk-sum-km { border-bottom: 1px solid rgba(255,255,255,.08); padding: 6px 0 16px; }
+.bc-h { display: flex; align-items: center; gap: 9px; margin: 18px 0 12px; font-size: 16px; font-weight: 700; color: #fff; }
+.bc-h svg { width: 18px; height: 18px; color: #d4d4d8; }
+.bc-gap { margin-top: 12px; }
+.bc-phone { position: relative; }
+.bc-phone svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.bc-phone svg[fill="#fff"] { fill: #d4d4d8; }
+.bc-phone .input { padding-left: 40px; }
+.bc-wa { margin-top: 18px; }
+@media (max-width: 760px) {
+  .gal.many { grid-template-columns: 1fr; }
+  .gal-thumbs { grid-auto-flow: column; grid-auto-columns: 96px; grid-auto-rows: 64px; overflow-x: auto; }
+}
+.cd-feats h2 .cd-h-ic, .cd-card h2 .cd-h-ic { color: var(--brand); }
