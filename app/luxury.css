@@ -67,9 +67,9 @@ h1, h2, .h2, .page-head h1, .band h2 { font-weight: 700; letter-spacing: -0.02em
   radial-gradient(760px 460px at 76% 46%, rgba(255,255,255,.05), transparent 70%),
   linear-gradient(180deg, #0a0a0b 0%, #070707 100%); }
 /* hero photo: sized to the car picture (800x600) and kept right of the text */
-.hero-photo { position: absolute; top: 0; right: 0; height: clamp(440px, 32vw, 560px); aspect-ratio: 762 / 598; max-width: 64%; }
-.hero-photo img { object-fit: cover; object-position: right center; filter: brightness(.95) contrast(1.04); }
-.hero-photo { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 24%), linear-gradient(0deg, transparent 0, #000 18%), linear-gradient(180deg, transparent 0, #000 16%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 24%), linear-gradient(0deg, transparent 0, #000 18%), linear-gradient(180deg, transparent 0, #000 16%); mask-composite: intersect; }
+.hero-photo { position: absolute; top: 0; right: max(0px, calc((100vw - 1400px) / 2)); height: clamp(440px, 32vw, 560px); aspect-ratio: 762 / 598; max-width: 64%; }
+.hero-photo img { object-fit: cover; object-position: center; filter: brightness(1) contrast(1.03); }
+.hero-photo { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%), linear-gradient(0deg, transparent 0, #000 18%), linear-gradient(180deg, transparent 0, #000 16%); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0, #000 12%), linear-gradient(0deg, transparent 0, #000 18%), linear-gradient(180deg, transparent 0, #000 16%); mask-composite: intersect; }
 .hero-slash { display: none; position: absolute; width: 150px; transform: skewX(-26deg); pointer-events: none; }
 .hero-slash-l { left: -70px; top: -20px; height: 380px; background: linear-gradient(180deg, rgba(225,29,42,.85), rgba(150,10,18,.25) 60%, transparent); box-shadow: 0 0 60px rgba(225,29,42,.35); opacity: .7; }
 .hero-slash-l::after { content: ""; position: absolute; inset: 0 auto 0 128px; width: 6px; background: linear-gradient(180deg, rgba(255,70,80,.9), transparent 80%); }
@@ -298,7 +298,7 @@ h1, h2, .h2, .page-head h1, .band h2 { font-weight: 700; letter-spacing: -0.02em
 @media (max-width: 900px) {
   /* phones & small tablets: car picture on top, text below it */
   .hero-photo { left: 0; width: 100%; max-width: none; height: min(76vw, 520px); aspect-ratio: auto; }
-  .hero-photo img { object-position: 62% center; }
+  .hero-photo img { object-position: center; }
   .hero-photo { -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 55%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 12%, #000 55%, transparent 100%); }
   .hero .hero-inner { padding-top: calc(min(76vw, 520px) - 40px); }
   .hero-inner { min-height: 0; padding-top: 56px; padding-bottom: 40px; flex-direction: column; align-items: flex-start; gap: 28px; }

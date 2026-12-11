@@ -30,7 +30,7 @@ export default async function Home() {
       <section className="hero">
         <div className="hero-bg" aria-hidden="true">
           <div className="hero-photo">
-            <Image src="/hero-car.jpg" alt="Red Honda SUV for rent at Shan Rent a Car, Kurunegala" fill priority sizes="(max-width: 900px) 100vw, 900px" />
+            <Image src="/hero-audi.jpg" alt="Red car at night: Shan Rent a Car, Kurunegala" fill priority quality={90} sizes="(max-width: 900px) 100vw, 860px" />
           </div>
         </div>
 
