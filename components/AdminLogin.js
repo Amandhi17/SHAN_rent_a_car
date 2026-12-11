@@ -51,9 +51,6 @@ export default function AdminLogin({ resetMethods, startForgot = false, timedOut
           <path d="M0 210 L120 150 L230 185 L360 110 L470 160 L600 95 L720 150 L830 120 L960 175 L1080 105 L1210 150 L1330 115 L1460 165 L1600 125 L1600 300 L0 300Z" fill="#1a1c21" />
           <path d="M0 250 L160 205 L300 235 L450 190 L610 230 L780 185 L930 225 L1100 195 L1260 230 L1420 200 L1600 225 L1600 300 L0 300Z" fill="#111215" />
         </svg>
-        <span className="al-slash al-slash-1" />
-        <span className="al-slash al-slash-2" />
-        <span className="al-slash al-slash-3" />
         <div className="al-car">
           <Image src="/login-car.jpg" alt="" fill priority sizes="(max-width: 900px) 100vw, 46vw" />
         </div>
@@ -130,7 +127,7 @@ export default function AdminLogin({ resetMethods, startForgot = false, timedOut
           </div>
 
           <div className="al-row">
-            <span className="al-safe"><Lock /> Auto logout after {idleMinutes} min of no activity</span>
+            <span className="al-safe"><i aria-hidden="true"><Check /></i> Auto logout after {idleMinutes} min of no activity</span>
             <button type="button" className="al-forgot" onClick={() => { setForgot(true); setErr(''); setNotice(''); }}>Forgot password?</button>
           </div>
           {notice && <p className="al-ok"><Check /> {notice}</p>}
