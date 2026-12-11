@@ -8,7 +8,7 @@ import { site } from '@/lib/site';
 import { formatLKR } from '@/lib/pricing';
 import { businessSchema, faqSchema } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
-import { Arrow, Phone, WhatsApp, Car } from '@/components/Icons';
+import { Arrow, WhatsApp, Car, Wheel, Shield, Pin } from '@/components/Icons';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { alternates: { canonical: '/' } };
@@ -32,15 +32,13 @@ export default async function Home() {
           <div className="hero-photo">
             <Image src="/hero-car.jpg" alt="Red Honda SUV for rent at Shan Rent a Car, Kurunegala" fill priority sizes="(max-width: 900px) 100vw, 900px" />
           </div>
-          <span className="hero-slash hero-slash-l" />
-          <span className="hero-slash hero-slash-r" />
         </div>
 
         <div className="wrap hero-inner">
           <div className="hero-copy">
-            <p className="hero-kicker">Car rental <i>•</i> Kurunegala <span /></p>
-            <h1>Premium car rental <em>in Kurunegala</em></h1>
-            <p className="lead">Fair prices, a clean and reliable fleet, and the choice of self-drive or with a driver. Book your car easily and get on the road with confidence.</p>
+            <p className="hero-kicker"><i aria-hidden="true">///</i> Car rental in Kurunegala <span /></p>
+            <h1>Reliable Car Rental <em>in Kurunegala</em></h1>
+            <p className="lead">Fair prices, a clean and well-maintained fleet, and the option of self-drive or with a driver. Book your car easily and enjoy a smooth, comfortable journey in and around Kurunegala.</p>
             <div className="hero-actions">
               <Link href="/fleet" className="btn btn-primary btn-lg">See all cars <Arrow /></Link>
               <a href={`https://wa.me/${site.phoneIntl}`} className="btn btn-outline btn-lg" target="_blank" rel="noreferrer"><WhatsApp size={20} /> Ask on WhatsApp</a>
@@ -51,7 +49,9 @@ export default async function Home() {
         <div className="wrap">
           <div className="hero-stats">
             <div><Car /><p><b className="num">{cars.length}</b><span>Cars in our fleet</span></p></div>
-            <div><Phone /><p><b className="num">{site.phone}</b><span>Call or WhatsApp</span></p></div>
+            <div><Wheel /><p><strong>Self-drive or</strong><strong>with driver</strong></p></div>
+            <div><Shield /><p><strong>Clean &amp;</strong><strong>well-maintained</strong></p></div>
+            <div><Pin /><p><strong>Based in</strong><strong>Kurunegala</strong></p></div>
           </div>
           <SearchBar />
         </div>
