@@ -48,7 +48,7 @@ export default async function CarPage({ params, searchParams }) {
         <div className="detail">
           <div>
             <div className="crumbs"><Link href="/">Home</Link> / <Link href="/fleet">Our cars</Link> / {car.name}</div>
-            <h1 style={{ fontSize: 'clamp(30px,4vw,44px)', marginBottom: 6 }}>{car.name} {car.year > 0 && <span style={{ color: 'var(--muted)', fontWeight: 400 }}>{car.year}</span>}</h1>
+            <h1 style={{ fontSize: 'clamp(26px,3vw,36px)', marginBottom: 6 }}>{car.name} {car.year > 0 && <span style={{ color: 'var(--muted)', fontWeight: 400 }}>{car.year}</span>}</h1>
             <p className="lead" style={{ marginTop: 0, marginBottom: 18 }}>{car.summary}</p>
             <div className={`avail-box ${avail.state === 'booked' ? 'off' : avail.state === 'soon' ? 'soon' : 'on'}`}>
               <span className="avail-dot" aria-hidden="true" />
