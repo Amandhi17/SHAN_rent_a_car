@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import Image from 'next/image';
+import { Home, Chevron } from '@/components/Icons';
 import BookingForm from '@/components/BookingForm';
 import { getCars } from '@/lib/carsRepo';
 import { withAvailability } from '@/lib/availability';
@@ -19,13 +21,14 @@ export default async function BookPage({ searchParams }) {
   const car = sp.car && cars.some((c) => c.slug === sp.car) ? sp.car : undefined;
   return (
     <>
-      <div className="page-head">
+      <section className="ct-head">
+        <div className="ct-head-img" aria-hidden="true"><Image src="/footer-car.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 900px" priority /></div>
         <div className="wrap">
-          <div className="crumbs"><Link href="/">Home</Link> / Book a car</div>
-          <h1>Book a car</h1>
-          <p className="lead">Choose a car and your dates — the price updates as you go. No payment is taken online.</p>
+          <div className="crumbs ct-crumbs"><Link href="/"><Home /> Home</Link> <Chevron className="ct-sep" /> <span>Book a car</span></div>
+          <h1 className="ct-title"><b>Book a Car</b></h1>
+          <p className="ct-lead bk-lead"><i aria-hidden="true" />Choose a car and your dates — the price updates as you go. No payment is taken online.</p>
         </div>
-      </div>
+      </section>
       <div className="wrap">
         <BookingForm cars={cars} initial={{ car, from: sp.from, to: sp.to, loc: sp.loc }} />
       </div>

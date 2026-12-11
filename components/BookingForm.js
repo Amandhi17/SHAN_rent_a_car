@@ -2,13 +2,15 @@
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { quote, formatLKR } from '@/lib/pricing';
-import { Check, WhatsApp } from './Icons';
+import { Check, WhatsApp, Calendar, User, Mail, Users, Arrow, Car, Tag, Pencil } from './Icons';
 import { bookingMessage, openWhatsApp, waLink } from '@/lib/whatsapp';
 import { phoneDigits, isValidPhone, PHONE_RULE } from '@/lib/phone';
 import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const nice = (s) => new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const niceY = (s) => new Date(s + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+const Info = (p) => (<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true" {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>);
 
 // compact = the sticky card on a car page; otherwise the full /book page
 export default function BookingForm({ cars, carSlug, initial = {}, compact = false }) {
@@ -146,31 +148,72 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
     );
   }
 
+  const ok = state.status !== 'sending' && q.days > 0 && !clash;
   return (
-    <form className="book-layout" onSubmit={submit}>
-      <div>
-        <div className="panel">
-          <h3><i>1</i>Choose your car</h3>
-          <div className="pick">
+    <form className="bk" onSubmit={submit}>
+      <div className="bk-main">
+        <section className="bk-panel">
+          <div className="bk-panel-head">
+            <h2><i>1</i>Choose your car</h2>
+            <a href="/fleet" className="bk-all">View all cars <Arrow /></a>
+          </div>
+          <div className="bk-cars">
             {cars.map((c) => (
-              <button type="button" key={c.slug} className={`pick-car ${slug === c.slug ? 'on' : ''}`} onClick={() => setSlug(c.slug)}>
-                <span className="ph"><Image src={c.images[0]} alt={c.name} fill sizes="84px" /></span>
-                <span><b>{c.name}</b><span className="num">{formatLKR(c.daily)} / day · {c.seats} seats</span>{c.avail?.state === 'booked' && <em className="pick-off">Booked until {nice(c.avail.until)}</em>}</span>
+              <button type="button" key={c.slug} className={`bk-car${slug === c.slug ? ' on' : ''}${c.avail?.state === 'booked' ? ' off' : ''}`} onClick={() => setSlug(c.slug)} aria-pressed={slug === c.slug}>
+                <span className="bk-thumb"><Image src={c.images[0]} alt={c.name} fill sizes="110px" /></span>
+                <span className="bk-car-txt">
+                  <b>{c.name}</b>
+                  <span className="num">{formatLKR(c.daily)} / day</span>
+                  <small><Users /> {c.seats} seats</small>
+                  {c.avail?.state === 'booked' && <em>Booked until {nice(c.avail.until)}</em>}
+                </span>
+                {slug === c.slug && <span className="bk-tick"><Check /></span>}
               </button>
             ))}
           </div>
-        </div>
-        <div className="panel"><h3><i>2</i>Dates</h3>{dates}</div>
-        <div className="panel"><h3><i>3</i>Your details</h3>{contact}</div>
+        </section>
+
+        <section className="bk-panel">
+          <div className="bk-panel-head"><h2><i>2</i>Select dates</h2></div>
+          <div className="bk-grid">
+            <div><label className="bk-lbl" htmlFor="b-from"><Calendar /> Pick-up date</label><input id="b-from" className="input" type="date" value={from} min={iso(today)} onChange={(e) => setFrom(e.target.value)} required /></div>
+            <div><label className="bk-lbl" htmlFor="b-to"><Calendar /> Return date</label><input id="b-to" className="input" type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} required /></div>
+          </div>
+        </section>
+
+        <section className="bk-panel">
+          <div className="bk-panel-head"><h2><i>3</i>Your details</h2></div>
+          <div className="bk-grid">
+            <div><label className="bk-lbl" htmlFor="b-name"><User /> Full name</label><input id="b-name" className="input" placeholder="Enter your full name" value={form.name} onChange={set('name')} required /></div>
+            <div><label className="bk-lbl" htmlFor="b-phone"><WhatsApp size={16} /> Phone / WhatsApp</label><input id="b-phone" className="input" type="tel" inputMode="numeric" pattern="0[0-9]{9}" title="10-digit phone number, e.g. 0712345678" placeholder="07XXXXXXXX" value={form.phone} onChange={set('phone')} required /></div>
+            <div><label className="bk-lbl" htmlFor="b-email"><Mail /> Email (optional)</label><input id="b-email" className="input" type="email" pattern={EMAIL_PATTERN} title="Email address, e.g. name@gmail.com" placeholder="name@gmail.com" value={form.email} onChange={set('email')} /></div>
+            <div><label className="bk-lbl" htmlFor="b-notes"><Pencil /> Notes (optional)</label><input id="b-notes" className="input" placeholder="Any special request?" value={form.notes} onChange={set('notes')} /></div>
+          </div>
+        </section>
       </div>
-      <aside className="book-card">
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 6 }}>
-          <span style={{ position: 'relative', width: 96, height: 62, borderRadius: 8, overflow: 'hidden', flex: 'none' }}><Image src={car.images[0]} alt={car.name} fill sizes="96px" style={{ objectFit: 'cover' }} /></span>
-          <div><b style={{ fontSize: 17 }}>{car.name}</b><div className="note">{car.type} · {car.transmission} · {car.seats} seats</div></div>
+
+      <aside className="bk-sum">
+        <h2>Booking summary</h2>
+        <div className="bk-sum-car">
+          <span className="bk-sum-img"><Image src={car.images[0]} alt={car.name} fill sizes="140px" /></span>
+          <div><b>{car.name}</b><span>{car.type} · {car.transmission} · {car.seats} seats</span></div>
         </div>
-        {q.days > 0 && <p className="note" style={{ marginTop: 12 }}>{nice(from)} – {nice(to)}</p>}
-        {summary}
-        {submitBtn}
+        <div className="bk-sum-dates">
+          <div><Calendar /><span><small>Pick-up</small><b>{from ? niceY(from) : '—'}</b></span></div>
+          <div><Calendar /><span><small>Return</small><b>{to ? niceY(to) : '—'}</b></span></div>
+        </div>
+        <div className="bk-sum-row num"><span>{formatLKR(car.daily)} × {q.days} {q.days === 1 ? 'day' : 'days'}</span><b>{formatLKR(q.base)}</b></div>
+        <div className="bk-sum-km"><span><Car /> {car.kmPerDay} km / day included</span><span><Tag /> Extra km {formatLKR(car.extraKm)}</span></div>
+        <div className="bk-sum-total num"><span>Total</span><b>{formatLKR(q.total)}</b></div>
+        {clash && (
+          <div className="bf-clash" role="alert">
+            <b>Not available for these dates</b>
+            <span>This car is booked {nice(clash.from)} – {nice(clash.to)}. {clash.from > iso(today) ? `Choose a return date on or before ${nice(clash.from)}, or pick up from ${nice(clash.to)}.` : `You can pick it up from ${nice(clash.to)}.`}</span>
+          </div>
+        )}
+        <button className="bk-wa" type="submit" disabled={!ok}>{state.status === 'sending' ? 'Sending…' : <><WhatsApp size={20} /> Book on WhatsApp <Arrow /></>}</button>
+        {state.error && <p className="err">{state.error}</p>}
+        <p className="bk-note"><Info /> Your details open in WhatsApp — just press Send. No payment now.</p>
       </aside>
     </form>
   );
