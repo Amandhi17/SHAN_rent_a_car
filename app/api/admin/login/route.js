@@ -13,7 +13,7 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Too many attempts. Please wait a minute and try again.' }, { status: 429 });
   }
 
-  const { phone, password, remember } = await req.json().catch(() => ({}));
+  const { phone, password } = await req.json().catch(() => ({}));
   // check both every time, and never say which one was wrong
   const phoneOk = checkPhone(phone);
   const passwordOk = await checkPassword(password);
@@ -26,7 +26,7 @@ export async function POST(req) {
   }
 
   fails.delete(ip);
-  const s = await makeSession(remember === true);
+  const s = await makeSession(); // ends when the browser closes, or after 30 minutes with no activity
   const res = NextResponse.json({ ok: true });
   res.cookies.set(COOKIE, s.value, cookieOptions(s.maxAge));
   return res;

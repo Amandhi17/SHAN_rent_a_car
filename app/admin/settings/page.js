@@ -1,15 +1,14 @@
-import { cookies } from 'next/headers';
 import { requireAdmin } from '@/lib/admin';
 import { dbEnabled, getDb } from '@/lib/db';
 import { site } from '@/lib/site';
 import { waTo } from '@/lib/phone';
-import { COOKIE } from '@/lib/auth';
+import { IDLE_MINUTES } from '@/lib/idle';
 import { passwordInfo, recoveryInfo, phoneResetEnabled } from '@/lib/adminPassword';
 import { mailEnabled, adminEmail } from '@/lib/mailer';
 import { ChangePassword, RecoveryKey } from '@/components/admin/SecurityPanel';
 import { PageHead, Card } from '@/components/admin/ui';
 import CopyText from '@/components/admin/CopyText';
-import { Cog, Phone, WhatsApp, Mail, Pin, Clock, Car, User, Calendar, Lock } from '@/components/Icons';
+import { Cog, Phone, WhatsApp, Mail, Pin, Clock, Car, User, Lock } from '@/components/Icons';
 
 export const metadata = { title: 'Settings' };
 
@@ -38,13 +37,11 @@ async function websiteOk() {
 
 export default async function SettingsPage() {
   await requireAdmin();
-  const [ok, store, pwInfo, rkInfo] = await Promise.all([websiteOk(), cookies(), passwordInfo(), recoveryInfo()]);
+  const [ok, pwInfo, rkInfo] = await Promise.all([websiteOk(), passwordInfo(), recoveryInfo()]);
 
   // the recovery key is only needed when the simple phone-number reset is turned off and email isn't set up
   const showRecovery = !phoneResetEnabled() && !mailEnabled();
   const phones = (process.env.ADMIN_PHONES || site.adminPhone).split(',').map((p) => p.trim()).filter(Boolean);
-  const exp = Number((store.get(COOKIE)?.value || '').split('.')[0]) || 0;
-  const remember = exp - Date.now() > 13 * 3600 * 1000;
 
   const now = new Date(Date.now() + LK);
   const hour = now.getUTCHours() + now.getUTCMinutes() / 60;
@@ -120,8 +117,8 @@ export default async function SettingsPage() {
               <li><span>Admin phone number</span><b className="adm-counts">{phones.map((p) => <em key={p}><Phone />{p}</em>)}</b></li>
               <li><span>Password</span><b><Lock className="adm-inline-ic" /> {pwInfo.changedAt ? `Changed ${fmtTime(Date.parse(pwInfo.changedAt))}` : 'Set'}</b></li>
               <li><span>Password reset email</span><b>{adminEmail()}</b></li>
-              <li><span>Stay logged in</span><b>{remember ? 'Yes, for 30 days' : 'Until the browser closes'}</b></li>
-              {exp > 0 && <li><span>Logged in until</span><b><Calendar className="adm-inline-ic" /> {fmtTime(exp)}</b></li>}
+              <li><span>Auto logout</span><b>After {IDLE_MINUTES} minutes with no activity</b></li>
+              <li><span>When the browser closes</span><b>Logged out</b></li>
             </ul>
           </Card>
 

@@ -942,3 +942,12 @@ a.adm-stat:hover { border-color: rgba(225,29,42,.45); transform: translateY(-2px
 .adm-advance-sum .bal, .adm-newb-total .bal { margin-top: 4px; padding-top: 7px; border-top: 1px solid var(--a-line); font-weight: 700; color: var(--a-strong); }
 .adm-advance-sum .bal b { color: var(--a-amber); font-size: 16px; }
 @media (max-width: 760px) { .adm-advance { grid-template-columns: minmax(0, 1fr); } }
+
+/* auto logout warning (components/admin/IdleLogout.js) */
+.adm-idle-bg { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(15,23,42,.45); backdrop-filter: blur(4px); animation: admFade .15s ease; }
+.adm-idle { width: min(380px, 100%); padding: 28px 24px 22px; border-radius: 18px; background: var(--a-card); border: 1px solid var(--a-line-2); box-shadow: 0 30px 90px rgba(15,23,42,.18); text-align: center; animation: admPop .18s ease; }
+.adm-idle-icon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: rgba(225,29,42,.10); color: var(--brand); margin-bottom: 12px; }
+.adm-idle-icon svg { width: 24px; height: 24px; }
+.adm-idle h3 { font-size: 20px; color: var(--a-strong); }
+.adm-idle p { margin: 8px 0 18px; color: var(--a-text-2); font-size: 15px; line-height: 1.5; }
+.adm-idle p b { color: var(--brand); font-size: 17px; }

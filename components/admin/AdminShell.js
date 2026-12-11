@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { site } from '@/lib/site';
 import { Home, Car, Calendar, Users, Tag, Cog, LogOut, Bell, Menu, X } from '../Icons';
+import IdleLogout from './IdleLogout';
 
 const nav = [
   ['/admin', 'Dashboard', Home],
@@ -66,6 +67,7 @@ export default function AdminShell({ counts, children }) {
         </header>
         <main className="adm-content">{children}</main>
       </div>
+      <IdleLogout />
     </div>
   );
 }

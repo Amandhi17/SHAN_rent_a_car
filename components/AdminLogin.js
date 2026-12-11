@@ -8,11 +8,10 @@ import ForgotPassword from './ForgotPassword';
 
 const codes = ['+94', '+91', '+971', '+974', '+966', '+44', '+61', '+1'];
 
-export default function AdminLogin({ resetMethods, startForgot = false }) {
+export default function AdminLogin({ resetMethods, startForgot = false, timedOut = false, idleMinutes = 30 }) {
   const [cc, setCc] = useState('+94');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [remember, setRemember] = useState(true);
   const [show, setShow] = useState(false);
   const [forgot, setForgot] = useState(startForgot);
   const [busy, setBusy] = useState(false); // false | 'check' | 'open'
@@ -32,7 +31,7 @@ export default function AdminLogin({ resetMethods, startForgot = false }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       // e.g. +94 + 0716259621 → +94716259621 (the leading 0 of a local number is dropped)
-      body: JSON.stringify({ phone: cc + phone.replace(/\D/g, '').replace(/^0+/, ''), password, remember }),
+      body: JSON.stringify({ phone: cc + phone.replace(/\D/g, '').replace(/^0+/, ''), password }),
     }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
     if (!res || !res.ok) {
@@ -88,6 +87,11 @@ export default function AdminLogin({ resetMethods, startForgot = false }) {
           <Image className="al-logo" src="/logo/shan-logo.png" alt={site.fullName} width={1260} height={350} sizes="340px" priority />
           <h2 className="al-title">Admin Login</h2>
           <p className="al-sub">Access your rental management system.</p>
+          {timedOut && (
+            <p className="al-info" role="status">
+              <Lock /> For your safety you were logged out after {idleMinutes} minutes with no activity. Please log in again.
+            </p>
+          )}
 
           <label className="al-label" htmlFor="phone"><Phone /> Phone Number</label>
           <div className="al-phone">
@@ -126,10 +130,7 @@ export default function AdminLogin({ resetMethods, startForgot = false }) {
           </div>
 
           <div className="al-row">
-            <label className="al-check">
-              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-              <span>Remember me</span>
-            </label>
+            <span className="al-safe"><Lock /> Auto logout after {idleMinutes} min of no activity</span>
             <button type="button" className="al-forgot" onClick={() => { setForgot(true); setErr(''); setNotice(''); }}>Forgot password?</button>
           </div>
           {notice && <p className="al-ok"><Check /> {notice}</p>}

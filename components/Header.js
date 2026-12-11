@@ -53,13 +53,13 @@ export default function Header() {
             ))}
           </nav>
           <span className="nav-sep" aria-hidden="true" />
-          <Link href="/admin/login" className={`btn btn-outline btn-login ${path.startsWith('/admin') ? 'active' : ''}`}><User /> Login</Link>
+          <Link href="/admin/login" prefetch={false} className={`btn btn-outline btn-login ${path.startsWith('/admin') ? 'active' : ''}`}><User /> Login</Link>
           <Link href="/book" className="btn btn-primary btn-book"><Calendar /> Book a Car</Link>
           <button className="menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><Menu /></button>
         </div>
         <div className={`mobile-nav ${open ? 'open' : ''}`} onClick={() => setOpen(false)}>
           {links.map(([href, label]) => <Link key={href} href={href} className={isActive(href) ? 'active' : ''}>{label}</Link>)}
-          <Link href="/admin/login">Admin login</Link>
+          <Link href="/admin/login" prefetch={false}>Admin login</Link>
           <Link href="/book" className="btn btn-primary" style={{ display: 'inline-flex', marginTop: 8 }}><Calendar /> Book a Car</Link>
         </div>
       </header>
