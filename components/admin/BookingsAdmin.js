@@ -5,6 +5,7 @@ import { formatLKR, quote } from '@/lib/pricing';
 import { niceDate } from '@/lib/format';
 import { phoneDigits, waTo } from '@/lib/phone';
 import { confirmationMessage, returnMessage } from '@/lib/whatsapp';
+import { InvoiceCell, InvoiceModal } from './Invoices';
 import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
 import { Badge, Empty } from './ui';
 import ExportMenu from './ExportMenu';
@@ -34,6 +35,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
   const [sort, setSort] = useState('newest');
   const [view, setView] = useState('list');
   const [open, setOpen] = useState(startQuery ? initial.find((b) => b.id === startQuery)?.id : null);
+  const [invoice, setInvoice] = useState(null); // { id, type } of the invoice window
   const [adding, setAdding] = useState(!!prefill);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState({ ok: '', err: '' });
@@ -233,10 +235,10 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table adm-bookings adm-cards">
-              <thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Dates</th><th>Total</th><th>Status</th><th className="r">Actions</th></tr></thead>
+              <thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Dates</th><th>Total</th><th>Status</th><th>Invoice</th><th className="r">Actions</th></tr></thead>
               <tbody>
                 {list.map((b) => (
-                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} onAdvance={saveAdvance} waLink={waLinkFor(b, b.status)} />
+                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} onAdvance={saveAdvance} waLink={waLinkFor(b, b.status)} onInvoice={(bk, type) => setInvoice({ id: bk.id, type })} />
                 ))}
               </tbody>
             </table>
@@ -246,11 +248,20 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
       </div>
 
       {adding && <NewBooking cars={cars} today={today} initial={prefill} onClose={() => setAdding(false)} onDone={added} />}
+      {invoice && rows.find((x) => x.id === invoice.id) && (
+        <InvoiceModal
+          b={rows.find((x) => x.id === invoice.id)}
+          type={invoice.type}
+          car={carOf(rows.find((x) => x.id === invoice.id))}
+          onClose={() => setInvoice(null)}
+          onCreated={(bk) => { setRows((all) => all.map((x) => (x.id === bk.id ? { ...x, ...bk } : x))); router.refresh(); }}
+        />
+      )}
     </>
   );
 }
 
-function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '' }) {
+function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '', onInvoice }) {
   const soon = isActive(b) && (b.from === today ? 'Pick-up today' : b.to === today ? 'Return today' : b.from === addDays(today, 1) ? 'Pick-up tomorrow' : '');
   return (
     <>
@@ -275,6 +286,7 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '' 
             : <small className="adm-pay"><b className="ok">Fully paid</b></small>)}
         </td>
         <td data-label="Status"><Badge status={b.status} /></td>
+        <td data-label="Invoice"><InvoiceCell b={b} onOpen={onInvoice} /></td>
         <td className={`r ca ${actions.length ? "" : "empty"}`}>
           <div className="adm-actions">
             {actions}
@@ -283,7 +295,7 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '' 
       </tr>
       {open && (
         <tr className="adm-detail">
-          <td colSpan={7}>
+          <td colSpan={8}>
             <div className="adm-detail-grid">
               <div><small>Phone</small><a href={`tel:${b.phone}`}><Phone /> {b.phone}</a></div>
               <div><small>Email</small>{b.email || '—'}</div>
