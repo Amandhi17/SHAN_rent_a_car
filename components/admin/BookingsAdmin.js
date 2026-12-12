@@ -26,7 +26,7 @@ const advanceOf = (b) => Math.max(0, Number(b.advance) || 0);
 const receivedOf = (b) => (b.status === 'completed' ? Number(b.total) || 0 : advanceOf(b));
 const balanceOf = (b) => (b.status === 'completed' ? 0 : Math.max(0, (Number(b.total) || 0) - advanceOf(b)));
 
-export default function BookingsAdmin({ waApi = false, initial, cars = [], today, startStatus = 'all', startQuery = '', prefill = null }) {
+export default function BookingsAdmin({ initial, cars = [], today, startStatus = 'all', startQuery = '', prefill = null }) {
   const router = useRouter();
   const [rows, setRows] = useState(initial);
   const [tab, setTab] = useState(TABS.some(([k]) => k === startStatus) ? startStatus : 'all');
@@ -250,7 +250,6 @@ export default function BookingsAdmin({ waApi = false, initial, cars = [], today
       {adding && <NewBooking cars={cars} today={today} initial={prefill} onClose={() => setAdding(false)} onDone={added} />}
       {invoice && rows.find((x) => x.id === invoice.id) && (
         <InvoiceModal
-          waApi={waApi}
           b={rows.find((x) => x.id === invoice.id)}
           type={invoice.type}
           car={carOf(rows.find((x) => x.id === invoice.id))}
