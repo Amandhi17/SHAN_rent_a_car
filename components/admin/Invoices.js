@@ -32,7 +32,7 @@ export function InvoiceCell({ b, onOpen }) {
 }
 
 // Create (or send again) an advance / final invoice, then send it on WhatsApp.
-export function InvoiceModal({ b, type, car, onClose, onCreated }) {
+export function InvoiceModal({ b, type, car, onClose, onCreated, waApi = false }) {
   const existingFinal = type === 'final' ? lastOf(b, 'final') : null;
   const lastAdv = type === 'advance' ? lastOf(b, 'advance') : null;
   const existing = existingFinal || (lastAdv && lastAdv.received === advanceOf(b) ? lastAdv : null);
@@ -74,12 +74,12 @@ export function InvoiceModal({ b, type, car, onClose, onCreated }) {
 
         {made ? (
           <div className="adm-inv-done">
-            <p className="adm-inv-ok"><Check /> Invoice <b>{made.no}</b> {existing === made ? 'is ready' : 'created'}. Now send the PDF to the customer.</p>
+            <p className="adm-inv-ok"><Check /><span>Invoice <b>{made.no}</b> {existing === made ? 'is ready' : 'created'}. Now send the PDF to the customer.</span></p>
             <dl className="adm-inv-sum num">
               <div><dt>{made.type === 'final' ? 'Amount received' : 'Advance received'}</dt><dd>{formatLKR(made.received)}</dd></div>
               <div><dt>Balance</dt><dd>{made.balance ? formatLKR(made.balance) : 'Paid in full'}</dd></div>
             </dl>
-            <SendPdf b={b} inv={made} />
+            <SendPdf b={b} inv={made} waApi={waApi} onSent={(bk) => { setMade(bk.invoices.find((i) => i.token === made.token) || made); onCreated(bk); }} />
           </div>
         ) : (
           <>
@@ -131,11 +131,24 @@ export function InvoiceModal({ b, type, car, onClose, onCreated }) {
 // Phone: the share sheet sends the PDF file straight into the customer's chat.
 // Computer: a website can't attach a file to WhatsApp Web, so the PDF is downloaded and the
 // customer's chat is opened with the message ready; the admin drops the PDF into the chat.
-function SendPdf({ b, inv }) {
+function SendPdf({ b, inv, waApi, onSent }) {
   const [file, setFile] = useState(null);
   const [step, setStep] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [other, setOther] = useState(!waApi);
   const text = invoiceMessage(b, inv);
+
+  async function sendDirect() { // WhatsApp Business API: the PDF goes straight to the customer
+    setBusy(true);
+    setErr('');
+    const res = await fetch('/api/admin/invoices/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, token: inv.token }) }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (!res || !res.ok) { setOther(true); return setErr(data.error || 'WhatsApp could not send the PDF.'); }
+    setStep('api');
+    if (data.booking) onSent(data.booking);
+  }
 
   useEffect(() => { // fetch the PDF now, so the share sheet can open straight from the click
     let live = true;
@@ -172,18 +185,30 @@ function SendPdf({ b, inv }) {
   }
 
   const mobile = isMobile();
+  const manual = (
+    <div className="adm-inv-actions">
+      {mobile && canShare ? (
+        <button type="button" className={`btn btn-sm ${waApi ? 'btn-ghost' : 'btn-wa'}`} onClick={share}><WhatsApp size={16} /> {waApi ? 'Share from my WhatsApp' : 'Send PDF on WhatsApp'}</button>
+      ) : (
+        <button type="button" className={`btn btn-sm ${waApi ? 'btn-ghost' : 'btn-wa'}`} onClick={downloadAndOpen}><WhatsApp size={16} /> {waApi ? 'Send from my WhatsApp' : 'Send PDF on WhatsApp'}</button>
+      )}
+      {!mobile && canShare && <button type="button" className="btn btn-sm btn-ghost" onClick={share} title="For the WhatsApp app on this computer">Share PDF…</button>}
+      {!waApi && <a className="btn btn-sm btn-ghost" href={pdfLink(inv)} target="_blank" rel="noreferrer"><FileText /> View PDF</a>}
+    </div>
+  );
   return (
     <>
-      <div className="adm-inv-actions">
-        {mobile && canShare ? (
-          <button type="button" className="btn btn-sm btn-wa" onClick={share}><WhatsApp size={16} /> Send PDF on WhatsApp</button>
-        ) : (
-          <button type="button" className="btn btn-sm btn-wa" onClick={downloadAndOpen}><WhatsApp size={16} /> Send PDF on WhatsApp</button>
-        )}
-        {!mobile && canShare && <button type="button" className="btn btn-sm btn-ghost" onClick={share} title="For the WhatsApp app on this computer">Share PDF…</button>}
-        <a className="btn btn-sm btn-ghost" href={pdfLink(inv)} target="_blank" rel="noreferrer"><FileText /> View PDF</a>
-      </div>
+      {waApi && (
+        <div className="adm-inv-actions">
+          <button type="button" className="btn btn-sm btn-wa" onClick={sendDirect} disabled={busy}><WhatsApp size={16} /> {busy ? 'Sending…' : inv.sentAt ? 'Send PDF again' : 'Send PDF on WhatsApp'}</button>
+          <a className="btn btn-sm btn-ghost" href={pdfLink(inv)} target="_blank" rel="noreferrer"><FileText /> View PDF</a>
+        </div>
+      )}
+      {step === 'api' && <p className="adm-inv-ok" style={{ marginTop: 12 }}><Check /><span>PDF sent to {b.name}&apos;s WhatsApp ({b.phone}).</span></p>}
+      {waApi && inv.sentAt && step !== 'api' && <p className="adm-foot-note">Already sent on WhatsApp on {new Date(inv.sentAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Colombo' })}.</p>}
       {err && <p className="err">{err}</p>}
+      {waApi && !other && <button type="button" className="adm-link-btn" onClick={() => setOther(true)}>Other ways to send</button>}
+      {other && manual}
       {step === 'desktop' && (
         <ol className="adm-inv-steps">
           <li><b>{pdfName(inv)}</b> was downloaded to this computer.</li>

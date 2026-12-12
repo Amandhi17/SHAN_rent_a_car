@@ -3,6 +3,7 @@ import { niceWhen } from '@/lib/format';
 import { extrasList } from '@/lib/site';
 import { PageHead } from '@/components/admin/ui';
 import BookingsAdmin from '@/components/admin/BookingsAdmin';
+import { waCloudEnabled } from '@/lib/waCloud';
 
 export const metadata = { title: 'Bookings' };
 
@@ -22,7 +23,7 @@ export default async function BookingsPage({ searchParams }) {
   return (
     <>
       <PageHead title="Bookings" sub="Booking requests from the website and bookings you add yourself. Confirm, mark as returned, or cancel." />
-      <BookingsAdmin initial={rows} cars={carList} today={today} startStatus={sp.status || 'all'} startQuery={sp.q || ''} prefill={sp.new === '1' ? { name: String(sp.name || '').slice(0, 80), phone: String(sp.phone || '').slice(0, 30), notes: String(sp.notes || '').slice(0, 500) } : null} />
+      <BookingsAdmin waApi={waCloudEnabled()} initial={rows} cars={carList} today={today} startStatus={sp.status || 'all'} startQuery={sp.q || ''} prefill={sp.new === '1' ? { name: String(sp.name || '').slice(0, 80), phone: String(sp.phone || '').slice(0, 30), notes: String(sp.notes || '').slice(0, 500) } : null} />
     </>
   );
 }
