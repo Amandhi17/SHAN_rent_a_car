@@ -989,3 +989,5 @@ a.adm-stat:hover { border-color: rgba(225,29,42,.45); transform: translateY(-2px
 @media (max-width: 760px) { .adm-inv { flex-direction: row; } .adm-inv-two { grid-template-columns: 1fr; } }
 .adm-table:has(.adm-inv) { font-size: 14px; }
 .adm-table:has(.adm-inv) th, .adm-table:has(.adm-inv) td { padding-left: 7px; padding-right: 7px; }
+.adm-inv-steps { margin: 14px 0 0; padding: 12px 14px 12px 32px; border-radius: 10px; background: #fffbeb; border: 1px solid #fde68a; font-size: 13.5px; line-height: 1.55; color: var(--a-text-2); }
+.adm-inv-steps li + li { margin-top: 4px; }

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatLKR } from '@/lib/pricing';
 import { waTo } from '@/lib/phone';
 import { invoiceMessage } from '@/lib/whatsapp';
@@ -7,7 +7,8 @@ import { FileText, WhatsApp, X, Check } from '../Icons';
 
 const METHODS = ['Cash', 'Bank transfer', 'Card'];
 export const pdfLink = (inv, download = false) => `${typeof window === 'undefined' ? '' : window.location.origin}/invoice/${inv.token}${download ? '?download=1' : ''}`;
-export const invoiceWaLink = (b, inv) => waTo(b.phone, invoiceMessage(b, inv, pdfLink(inv)));
+export const pdfName = (inv) => `Shan-Rent-a-Car-${inv.no}.pdf`;
+const isMobile = () => typeof navigator !== 'undefined' && (navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
 const lastOf = (b, type) => [...(b.invoices || [])].reverse().find((i) => i.type === type) || null;
 const advanceOf = (b) => Math.min(Number(b.total) || 0, Math.max(0, Number(b.advance) || 0));
 
@@ -51,20 +52,14 @@ export function InvoiceModal({ b, type, car, onClose, onCreated }) {
   const grand = rental + kmAmt + otherAmt;
 
   async function create() {
-    const wa = window.open('', '_blank'); // opened on the click so pop-up blockers allow it
     setBusy(true);
     setErr('');
     const res = await fetch('/api/admin/invoices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, type, method, extraKm: km, otherLabel, otherAmount: other }) }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
     setBusy(false);
-    if (!res || !res.ok) {
-      wa?.close();
-      return setErr(data.error || 'Could not create the invoice.');
-    }
+    if (!res || !res.ok) return setErr(data.error || 'Could not create the invoice.');
     setMade(data.invoice);
     onCreated(data.booking);
-    const url = invoiceWaLink(data.booking, data.invoice);
-    if (wa) { wa.opener = null; wa.location.href = url; } else window.open(url, '_blank');
   }
 
   const title = type === 'final' ? 'Final invoice' : 'Advance invoice';
@@ -79,16 +74,12 @@ export function InvoiceModal({ b, type, car, onClose, onCreated }) {
 
         {made ? (
           <div className="adm-inv-done">
-            <p className="adm-inv-ok"><Check /> Invoice <b>{made.no}</b> {existing === made ? 'is ready' : 'created'}{existing === made ? '' : ' and WhatsApp opened — press Send'}.</p>
+            <p className="adm-inv-ok"><Check /> Invoice <b>{made.no}</b> {existing === made ? 'is ready' : 'created'}. Now send the PDF to the customer.</p>
             <dl className="adm-inv-sum num">
               <div><dt>{made.type === 'final' ? 'Amount received' : 'Advance received'}</dt><dd>{formatLKR(made.received)}</dd></div>
               <div><dt>Balance</dt><dd>{made.balance ? formatLKR(made.balance) : 'Paid in full'}</dd></div>
             </dl>
-            <div className="adm-inv-actions">
-              <a className="btn btn-sm btn-wa" href={invoiceWaLink(b, made)} target="_blank" rel="noreferrer"><WhatsApp size={16} /> {existing === made ? 'Send on WhatsApp' : 'Send again'}</a>
-              <a className="btn btn-sm btn-ghost" href={pdfLink(made)} target="_blank" rel="noreferrer"><FileText /> View PDF</a>
-              <a className="btn btn-sm btn-ghost" href={pdfLink(made, true)}>Download</a>
-            </div>
+            <SendPdf b={b} inv={made} />
           </div>
         ) : (
           <>
@@ -127,11 +118,80 @@ export function InvoiceModal({ b, type, car, onClose, onCreated }) {
             {err && <p className="err">{err}</p>}
             <div className="adm-modal-foot">
               <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
-              <button className="btn btn-wa" onClick={create} disabled={busy}><WhatsApp size={16} /> {busy ? 'Creating…' : 'Create invoice & send on WhatsApp'}</button>
+              <button className="btn btn-wa" onClick={create} disabled={busy}><WhatsApp size={16} /> {busy ? 'Creating…' : 'Create PDF invoice'}</button>
             </div>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+// Sends the invoice PDF itself (not a link) on WhatsApp.
+// Phone: the share sheet sends the PDF file straight into the customer's chat.
+// Computer: a website can't attach a file to WhatsApp Web, so the PDF is downloaded and the
+// customer's chat is opened with the message ready; the admin drops the PDF into the chat.
+function SendPdf({ b, inv }) {
+  const [file, setFile] = useState(null);
+  const [step, setStep] = useState('');
+  const [err, setErr] = useState('');
+  const text = invoiceMessage(b, inv);
+
+  useEffect(() => { // fetch the PDF now, so the share sheet can open straight from the click
+    let live = true;
+    fetch(pdfLink(inv))
+      .then((r) => (r.ok ? r.blob() : null))
+      .then((blob) => live && blob && setFile(new File([blob], pdfName(inv), { type: 'application/pdf' })))
+      .catch(() => {});
+    return () => { live = false; };
+  }, [inv]);
+
+  const canShare = !!file && typeof navigator !== 'undefined' && !!navigator.canShare?.({ files: [file] });
+
+  async function share() {
+    setErr('');
+    try {
+      await navigator.share({ files: [file], title: `Invoice ${inv.no}`, text });
+      setStep('shared');
+    } catch (e) {
+      if (e?.name !== 'AbortError') setErr('Could not open the share menu. Use "Download & open chat" instead.');
+    }
+  }
+
+  function downloadAndOpen() {
+    const a = document.createElement('a');
+    const url = file ? URL.createObjectURL(file) : pdfLink(inv, true);
+    a.href = url;
+    a.download = pdfName(inv);
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (file) setTimeout(() => URL.revokeObjectURL(url), 30000);
+    window.open(waTo(b.phone, text), '_blank', 'noopener');
+    setStep('desktop');
+  }
+
+  const mobile = isMobile();
+  return (
+    <>
+      <div className="adm-inv-actions">
+        {mobile && canShare ? (
+          <button type="button" className="btn btn-sm btn-wa" onClick={share}><WhatsApp size={16} /> Send PDF on WhatsApp</button>
+        ) : (
+          <button type="button" className="btn btn-sm btn-wa" onClick={downloadAndOpen}><WhatsApp size={16} /> Send PDF on WhatsApp</button>
+        )}
+        {!mobile && canShare && <button type="button" className="btn btn-sm btn-ghost" onClick={share} title="For the WhatsApp app on this computer">Share PDF…</button>}
+        <a className="btn btn-sm btn-ghost" href={pdfLink(inv)} target="_blank" rel="noreferrer"><FileText /> View PDF</a>
+      </div>
+      {err && <p className="err">{err}</p>}
+      {step === 'desktop' && (
+        <ol className="adm-inv-steps">
+          <li><b>{pdfName(inv)}</b> was downloaded to this computer.</li>
+          <li>In the WhatsApp chat that opened, press <b>Send</b> for the message.</li>
+          <li>Drag the PDF into the chat (or click <b>+</b> → <b>Document</b> and pick it), then press <b>Send</b>.</li>
+        </ol>
+      )}
+      {step === 'shared' && <p className="adm-foot-note">PDF shared. Check it reached {b.name}&apos;s chat.</p>}
+    </>
   );
 }
