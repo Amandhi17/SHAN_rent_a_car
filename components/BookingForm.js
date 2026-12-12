@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { quote, formatLKR } from '@/lib/pricing';
 import { Check, WhatsApp, Calendar, User, Mail, Users, Arrow, Car, Tag, Pencil } from './Icons';
 import { bookingMessage, openWhatsApp, waLink } from '@/lib/whatsapp';
+import { bookingRef } from '@/lib/bookingRef';
 import { phoneDigits, isValidPhone, PHONE_RULE } from '@/lib/phone';
 import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
 
@@ -67,20 +68,20 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
     // build the booking here so the customer can still send it on WhatsApp.
     if (!booking) {
       booking = {
-        id: 'HC-' + Date.now().toString(36).toUpperCase().slice(-6),
+        id: bookingRef(),
         carName: car.name, from, to, days: q.days,
         total: q.total,
         name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(), notes: form.notes.trim(),
       };
     }
 
-    openWhatsApp(bookingMessage(booking));
+    openWhatsApp(bookingMessage(booking, car));
     setState({ status: 'done', error: '', booking });
   }
 
   if (state.status === 'done') {
     const b = state.booking;
-    const msg = bookingMessage(b);
+    const msg = bookingMessage(b, car);
     return (
       <div className={compact ? 'book-card' : 'panel'}>
         <div className="ok-box">

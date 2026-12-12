@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { uniqueBookingRef } from '@/lib/bookingRef';
 import { isValidPhone, PHONE_RULE } from '@/lib/phone';
 import { isValidEmail, cleanEmail, EMAIL_RULE } from '@/lib/email';
 import { getCar } from '@/lib/carsRepo';
@@ -43,7 +44,7 @@ export async function POST(req) {
   }
 
   const booking = {
-    id: 'HC-' + Date.now().toString(36).toUpperCase().slice(-6),
+    id: uniqueBookingRef(await list('bookings')),
     createdAt: new Date().toISOString(),
     status: 'pending',
     car: car.slug,

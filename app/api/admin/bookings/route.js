@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server';
+import { uniqueBookingRef } from '@/lib/bookingRef';
 import { isValidPhone, PHONE_RULE } from '@/lib/phone';
 import { isValidEmail, cleanEmail, EMAIL_RULE } from '@/lib/email';
 import { isLoggedIn } from '@/lib/auth';
 import { getCar } from '@/lib/carsRepo';
 import { quote } from '@/lib/pricing';
-import { add, activeBookingsForCar } from '@/lib/store';
+import { add, list, activeBookingsForCar } from '@/lib/store';
 
 const overlaps = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
 const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
@@ -46,7 +47,7 @@ export async function POST(req) {
 
   const now = new Date().toISOString();
   const booking = {
-    id: 'HC-' + Date.now().toString(36).toUpperCase().slice(-6),
+    id: uniqueBookingRef(await list('bookings')),
     createdAt: now,
     updatedAt: now,
     status,
