@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { formatLKR, quote } from '@/lib/pricing';
 import { niceDate } from '@/lib/format';
 import { phoneDigits, waTo } from '@/lib/phone';
-import { confirmationMessage } from '@/lib/whatsapp';
+import { confirmationMessage, returnMessage } from '@/lib/whatsapp';
 import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
 import { Badge, Empty } from './ui';
 import ExportMenu from './ExportMenu';
@@ -81,13 +81,16 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
 
   const carOf = (b) => cars.find((c) => c.slug === b.car) || null;
   const confirmLink = (b) => waTo(b.phone, confirmationMessage(b, carOf(b)));
+  const returnLink = (b) => waTo(b.phone, returnMessage(b, typeof window === 'undefined' ? '' : window.location.origin));
+  // WhatsApp message to the customer for these status changes
+  const waLinkFor = (b, status) => (status === 'confirmed' ? confirmLink(b) : status === 'completed' ? returnLink(b) : '');
 
   async function setStatus(b, status) {
     if (status === 'cancelled' && !confirm(`Cancel booking ${b.id} for ${b.name}?`)) return;
-    // Confirm also opens WhatsApp with a confirmation message to the customer. The tab is
+    // Confirm and Mark returned also open WhatsApp with a message to the customer. The tab is
     // opened now (while the click still counts) so pop-up blockers allow it; it is filled
     // in once the booking is saved, or closed if saving fails.
-    const wa = status === 'confirmed' ? window.open('', '_blank') : null;
+    const wa = status === 'confirmed' || status === 'completed' ? window.open('', '_blank') : null;
     setBusy(b.id + status);
     setMsg({ ok: '', err: '' });
     const res = await fetch('/api/bookings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, status }) }).catch(() => null);
@@ -98,10 +101,11 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
       return setMsg({ ok: '', err: res?.status === 401 ? 'Your login has expired. Please log in again.' : data.error || 'Could not update the booking.' });
     }
     setRows((all) => all.map((x) => (x.id === b.id ? { ...x, status } : x)));
-    if (status === 'confirmed') {
-      const url = confirmLink({ ...b, status });
+    const url = waLinkFor({ ...b, status }, status);
+    if (url) {
       if (wa) { wa.opener = null; wa.location.href = url; }
-      setMsg({ ok: `Booking ${b.id} confirmed. WhatsApp opened with a confirmation message for ${b.name} — press Send.`, err: '', wa: wa ? '' : url });
+      const what = status === 'confirmed' ? 'confirmed. WhatsApp opened with a confirmation message' : 'marked as returned. WhatsApp opened with a thank-you message';
+      setMsg({ ok: `Booking ${b.id} ${what} for ${b.name} — press Send.`, err: '', wa: wa ? '' : url });
     }
     router.refresh(); // update the sidebar numbers
   }
@@ -232,7 +236,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
               <thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Dates</th><th>Total</th><th>Status</th><th className="r">Actions</th></tr></thead>
               <tbody>
                 {list.map((b) => (
-                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} onAdvance={saveAdvance} waLink={b.status === 'confirmed' ? confirmLink(b) : ''} />
+                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} onAdvance={saveAdvance} waLink={waLinkFor(b, b.status)} />
                 ))}
               </tbody>
             </table>
@@ -292,8 +296,8 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '' 
             {['pending', 'confirmed'].includes(b.status) && <AdvanceBox b={b} onSave={onAdvance} />}
             {waLink && (
               <div className="adm-wa-confirm">
-                <span>Send the customer the booking confirmation on WhatsApp (dates, total, advance and balance).</span>
-                <a className="btn btn-sm btn-wa" href={waLink} target="_blank" rel="noreferrer"><WhatsApp size={16} /> Send confirmation</a>
+                <span>{b.status === 'completed' ? 'Send the customer a thank-you message on WhatsApp (rental summary, feedback and book again).' : 'Send the customer the booking confirmation on WhatsApp (dates, total, advance and balance).'}</span>
+                <a className="btn btn-sm btn-wa" href={waLink} target="_blank" rel="noreferrer"><WhatsApp size={16} /> {b.status === 'completed' ? 'Send thank-you message' : 'Send confirmation'}</a>
               </div>
             )}
           </td>
