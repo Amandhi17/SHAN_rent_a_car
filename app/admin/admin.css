@@ -951,3 +951,9 @@ a.adm-stat:hover { border-color: rgba(225,29,42,.45); transform: translateY(-2px
 .adm-idle h3 { font-size: 20px; color: var(--a-strong); }
 .adm-idle p { margin: 8px 0 18px; color: var(--a-text-2); font-size: 15px; line-height: 1.5; }
 .adm-idle p b { color: var(--brand); font-size: 17px; }
+
+/* booking details: send the confirmation on WhatsApp */
+.adm-wa-confirm { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(22,163,74,.06); border: 1px solid rgba(22,163,74,.25); }
+.adm-wa-confirm span { font-size: 13.5px; color: var(--a-text-2); }
+.adm-wa-confirm .btn-wa { display: inline-flex; align-items: center; gap: 7px; color: #fff; background: #16a34a; border-color: #16a34a; }
+.adm-wa-confirm .btn-wa:hover { background: #15803d; }

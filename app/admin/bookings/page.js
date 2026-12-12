@@ -18,7 +18,7 @@ export default async function BookingsPage({ searchParams }) {
     when: niceWhen(b.createdAt),
     extraLabels: (b.extras || []).map((x) => label[x] || x),
   }));
-  const carList = cars.map((c) => ({ slug: c.slug, name: c.name, type: c.type, daily: c.daily, deposit: c.deposit, driverOnly: c.driverOnly, hidden: c.hidden, image: c.images[0] }));
+  const carList = cars.map((c) => ({ slug: c.slug, name: c.name, type: c.type, transmission: c.transmission, fuel: c.fuel, seats: c.seats, daily: c.daily, kmPerDay: c.kmPerDay, extraKm: c.extraKm, deposit: c.deposit, driverOnly: c.driverOnly, hidden: c.hidden, image: c.images[0] }));
   return (
     <>
       <PageHead title="Bookings" sub="Booking requests from the website and bookings you add yourself. Confirm, mark as returned, or cancel." />
