@@ -5,7 +5,6 @@ import PopularCard from '@/components/PopularCard';
 import { getCars } from '@/lib/carsRepo';
 import { withAvailability } from '@/lib/availability';
 import { site } from '@/lib/site';
-import { formatLKR } from '@/lib/pricing';
 import { businessSchema, faqSchema } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
 import { Arrow, WhatsApp, Car, Wheel, Shield, Pin } from '@/components/Icons';
@@ -22,7 +21,6 @@ const faqs = [
 export default async function Home() {
   const cars = await withAvailability(await getCars());
   const featured = cars.slice(0, 8);
-  const van = cars.find((c) => /van/i.test(c.type)) || cars[cars.length - 1];
 
   return (
     <>
@@ -88,11 +86,7 @@ export default async function Home() {
             <p className="eyebrow">Chauffeur service</p>
             <h2 className="h2">Rather not drive? Bring one of our drivers.</h2>
             <p className="lead">Any of our cars can be booked with a driver. Message us on WhatsApp and we&apos;ll give you the driver rate for your trip.</p>
-            <div className="rate-strip" style={{ marginTop: 22 }}>
-              <div><span>With driver</span><b>Ask on WhatsApp</b></div>
-              {van && <div><span>{van.seats}-seat {van.name}</span><b className="num">{formatLKR(van.daily)} / day</b></div>}
-            </div>
-            <Link href="/book" className="btn btn-dark">Book with a driver</Link>
+            <Link href="/book" className="btn btn-dark" style={{ marginTop: 26 }}>Book with a driver</Link>
           </div>
         </div>
       </section>
