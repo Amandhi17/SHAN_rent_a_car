@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatLKR } from '@/lib/pricing';
-import { Wallet, Receipt, Activity, Download, Car, Plus } from '../Icons';
+import { Wallet, Receipt, Activity, Download, Car, Zap, Calendar, Tag } from '../Icons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -33,6 +33,7 @@ export default function ReportsAdmin({ income, expenses, today }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [year, setYear] = useState(today.slice(0, 4));
   const [hideEmpty, setHideEmpty] = useState(true);
+  const [chart, setChart] = useState('total');
   const period = mode === 'daily' ? month : year;
   const prevPeriod = mode === 'daily' ? shiftMonth(month, -1) : String(Number(year) - 1);
   const atEnd = mode === 'daily' ? month >= today.slice(0, 7) : year >= today.slice(0, 4);
@@ -62,6 +63,10 @@ export default function ReportsAdmin({ income, expenses, today }) {
   const label = mode === 'daily' ? monthName(month) : year;
   const rowName = (k) => (mode === 'daily' ? dayLabel(k) : monthName(k));
   const future = (k) => (mode === 'daily' ? k > today : k > today.slice(0, 7));
+  const pastRows = cur.rows.filter((r) => !future(r.key));
+  const passed = Math.max(1, pastRows.length);
+  const avg = Math.round(tot.income / passed);
+  const best = pastRows.reduce((m, r) => (r.income > (m?.income || 0) ? r : m), null);
   const tableRows = cur.rows.filter((r) => !future(r.key) && (!hideEmpty || r.income || r.expenses));
 
   function exportCsv() {
@@ -88,29 +93,56 @@ export default function ReportsAdmin({ income, expenses, today }) {
           {!atEnd && <button type="button" className="rep-now" onClick={() => (mode === 'daily' ? setMonth(today.slice(0, 7)) : setYear(today.slice(0, 4)))}>{mode === 'daily' ? 'This month' : 'This year'}</button>}
         </div>
         <div className="rep-bar-right">
-          <Link href="/admin/expenses" className="btn btn-ghost btn-sm"><Plus /> Add expense</Link>
           <button type="button" className="btn btn-ghost btn-sm" onClick={exportCsv}><Download /> Export</button>
         </div>
       </div>
 
-      <div className="rep-kpis">
-        <Kpi tone="in" icon={Wallet} label="Income" value={formatLKR(tot.income)} sub={`${tot.bookings} booking${tot.bookings === 1 ? '' : 's'}`} change={pct(tot.income, prev.income)} vs={vs} />
-        <Kpi tone="out" icon={Receipt} label="Expenses" value={formatLKR(tot.expenses)} sub={`${tot.items} expense${tot.items === 1 ? '' : 's'}`} change={pct(tot.expenses, prev.expenses)} vs={vs} upIsBad />
-        <Kpi tone={tot.net < 0 ? 'loss' : 'net'} icon={Activity} label="Actual income" value={money(tot.net)} sub={tot.net < 0 ? 'Loss — expenses are more than income' : 'Income − expenses'} change={pct(tot.net, prev.net)} vs={vs} big />
-        <div className="adm-card rep-kpi rep-margin">
-          <small>Profit margin</small>
-          <b className="num">{margin == null ? '—' : `${margin}%`}</b>
-          <span className="rep-gauge" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, margin || 0))}%` }} /></span>
-          <em>{margin == null ? 'No income in this period' : `You keep Rs. ${Math.max(0, margin)} of every Rs. 100 earned`}</em>
+      <div className="rep-hero-row">
+        <div className={`rep-hero${tot.net < 0 ? ' loss' : ''}`}>
+          <div className="rep-hero-top">
+            <span className="rep-hero-ic"><Activity /></span>
+            <span>Actual income · {label}</span>
+            {pct(tot.net, prev.net) != null && <Delta change={pct(tot.net, prev.net)} vs={vs} dark />}
+          </div>
+          <b className="rep-hero-num num">{money(tot.net)}</b>
+          <p className="rep-hero-sub">{tot.net < 0 ? 'Expenses were more than income in this period.' : margin == null ? 'No income in this period yet.' : `You keep Rs. ${margin} of every Rs. 100 you earn.`}</p>
+          <div className="rep-split" aria-hidden="true">
+            <i className="in" style={{ flexGrow: tot.income || (tot.expenses ? 0 : 1) }} />
+            <i className="out" style={{ flexGrow: tot.expenses }} />
+          </div>
+          <div className="rep-split-legend">
+            <span><i className="in" /> Income <b className="num">{formatLKR(tot.income)}</b></span>
+            <span><i className="out" /> Expenses <b className="num">{formatLKR(tot.expenses)}</b></span>
+          </div>
         </div>
+        <Kpi tone="in" icon={Wallet} label="Income" value={formatLKR(tot.income)} sub={`${tot.bookings} booking${tot.bookings === 1 ? '' : 's'}`} change={pct(tot.income, prev.income)} vs={vs} spark={cur.rows.filter((r) => !future(r.key)).map((r) => r.income)} />
+        <Kpi tone="out" icon={Receipt} label="Expenses" value={formatLKR(tot.expenses)} sub={`${tot.items} expense${tot.items === 1 ? '' : 's'}`} change={pct(tot.expenses, prev.expenses)} vs={vs} upIsBad spark={cur.rows.filter((r) => !future(r.key)).map((r) => r.expenses)} />
+      </div>
+
+      <div className="rep-highs">
+        <High icon={Zap} label={mode === 'daily' ? 'Best day' : 'Best month'} value={best ? rowName(best.key) : '—'} note={best ? `${formatLKR(best.income)} income` : 'No income yet'} />
+        <High icon={Calendar} label={mode === 'daily' ? 'Average per day' : 'Average per month'} value={formatLKR(avg)} note={`income over ${passed} ${mode === 'daily' ? (passed === 1 ? 'day' : 'days') : (passed === 1 ? 'month' : 'months')}`} />
+        <High icon={Car} label="Top vehicle" value={byCar[0]?.label || '—'} note={byCar[0] ? formatLKR(byCar[0].value) : 'No income yet'} />
+        <High icon={Tag} label="Biggest expense" value={byCat[0]?.label || '—'} note={byCat[0] ? formatLKR(byCat[0].value) : 'No expenses yet'} />
       </div>
 
       <section className="adm-card adm-panel rep-chart-card">
         <div className="adm-panel-head">
-          <h2>{mode === 'daily' ? `Day by day · ${label}` : `Month by month · ${label}`}</h2>
-          <div className="rep-legend"><span><i className="in" /> Income</span><span><i className="out" /> Expenses</span></div>
+          <div>
+            <h2>{chart === 'total' ? 'Running total' : mode === 'daily' ? 'Day by day' : 'Month by month'} · {label}</h2>
+            <p className="rep-chart-sub">{chart === 'total' ? 'How income and expenses add up through the period.' : `Income and expenses for each ${mode === 'daily' ? 'day' : 'month'}.`}</p>
+          </div>
+          <div className="rep-chart-tools">
+            <div className="rep-legend"><span><i className="in" /> Income</span><span><i className="out" /> Expenses</span></div>
+            <div className="adm-seg rep-mode sm" role="group" aria-label="Chart">
+              <button className={chart === 'total' ? 'on' : ''} onClick={() => setChart('total')}>Running total</button>
+              <button className={chart === 'bars' ? 'on' : ''} onClick={() => setChart('bars')}>{mode === 'daily' ? 'Per day' : 'Per month'}</button>
+            </div>
+          </div>
         </div>
-        <Bars rows={cur.rows} mode={mode} future={future} rowName={rowName} />
+        {chart === 'total'
+          ? <Area rows={cur.rows} mode={mode} future={future} rowName={rowName} />
+          : <Bars rows={cur.rows} mode={mode} future={future} rowName={rowName} />}
       </section>
 
       <div className="rep-two">
@@ -158,17 +190,124 @@ export default function ReportsAdmin({ income, expenses, today }) {
   );
 }
 
-function Kpi({ tone, icon: Icon, label, value, sub, change, vs, upIsBad = false, big = false }) {
-  const good = change == null || change === 0 ? null : upIsBad ? change < 0 : change > 0;
+function Delta({ change, vs, upIsBad = false, dark = false }) {
+  const good = change === 0 ? null : upIsBad ? change < 0 : change > 0;
+  return <span className={`rep-delta ${good == null ? 'flat' : good ? 'good' : 'bad'}${dark ? ' dark' : ''}`}>{change > 0 ? '↑' : change < 0 ? '↓' : '→'} {Math.abs(change)}% <small>{vs}</small></span>;
+}
+
+function Spark({ values, tone }) {
+  const W = 220, H = 46;
+  let run = 0;
+  const pts = values.map((v) => (run += v));
+  const max = Math.max(1, ...pts);
+  const n = Math.max(1, pts.length - 1);
+  const xy = pts.map((v, i) => [(i / n) * W, H - 3 - (v / max) * (H - 8)]);
+  if (xy.length === 1) xy.push([W, xy[0][1]]);
+  const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   return (
-    <div className={`adm-card rep-kpi k-${tone}${big ? ' big' : ''}`}>
-      <span className="rep-kpi-ic"><Icon /></span>
-      <small>{label}</small>
+    <svg className={`rep-spark ${tone}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={`${line} L${W},${H} L0,${H} Z`} className="a" />
+      <path d={line} className="l" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function Kpi({ tone, icon: Icon, label, value, sub, change, vs, upIsBad = false, spark = [] }) {
+  return (
+    <div className={`adm-card rep-kpi k-${tone}`}>
+      <div className="rep-kpi-head"><span className="rep-kpi-ic"><Icon /></span><small>{label}</small></div>
       <b className="num">{value}</b>
       <span className="rep-kpi-foot">
         <em>{sub}</em>
-        {change != null && <span className={`rep-delta ${good == null ? 'flat' : good ? 'good' : 'bad'}`}>{change > 0 ? '↑' : change < 0 ? '↓' : '→'} {Math.abs(change)}% <small>{vs}</small></span>}
+        {change != null && <Delta change={change} vs={vs} upIsBad={upIsBad} />}
       </span>
+      <Spark values={spark} tone={tone} />
+    </div>
+  );
+}
+
+function High({ icon: Icon, label, value, note }) {
+  return (
+    <div className="adm-card rep-high">
+      <span className="rep-high-ic"><Icon /></span>
+      <div><small>{label}</small><b title={value}>{value}</b><em>{note}</em></div>
+    </div>
+  );
+}
+
+// Running totals of income and expenses through the period, with a hover line.
+function Area({ rows, mode, future, rowName }) {
+  const [hover, setHover] = useState(null);
+  const W = 1100, H = 300, L = 56, R = 14, T = 16, B = 30;
+  const iw = W - L - R, ih = H - T - B;
+  let a = 0, b = 0;
+  const pts = rows.map((r) => ({ ...r, ci: (a += r.income), ce: (b += r.expenses), fut: future(r.key) }));
+  const past = pts.filter((p) => !p.fut);
+  const max = Math.max(0, ...past.map((p) => Math.max(p.ci, p.ce)));
+  const pw = max ? 10 ** Math.floor(Math.log10(max)) : 1;
+  const top = max ? [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].map((n) => n * pw).find((v) => v >= max) : 4;
+  const n = rows.length;
+  const x = (i) => L + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
+  const y = (v) => T + ih - (v / top) * ih;
+  const path = (k) => past.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(' ');
+  const area = (k) => (past.length ? `${path(k)} L${x(past.length - 1).toFixed(1)},${T + ih} L${x(0)},${T + ih} Z` : '');
+  const every = n > 20 ? 5 : n > 12 ? 2 : 1;
+  function move(e) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.round(((px - L) / iw) * (n - 1));
+    setHover(i >= 0 && i < past.length ? i : past.length ? Math.min(Math.max(i, 0), past.length - 1) : null);
+  }
+  const h = hover != null ? past[hover] : null;
+  return (
+    <div className="rep-chart" onMouseLeave={() => setHover(null)}>
+      <div className="rep-chart-in">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Running total of income and expenses" onMouseMove={move} onClick={move}>
+          <defs>
+            <linearGradient id="gIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2563eb" stopOpacity=".22" /><stop offset="1" stopColor="#2563eb" stopOpacity="0" /></linearGradient>
+            <linearGradient id="gOut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ea7a1a" stopOpacity=".18" /><stop offset="1" stopColor="#ea7a1a" stopOpacity="0" /></linearGradient>
+          </defs>
+          {[0, 0.25, 0.5, 0.75, 1].map((t) => (
+            <g key={t}>
+              <line x1={L} x2={W - R} y1={y(top * t)} y2={y(top * t)} stroke="#eceef2" strokeDasharray={t ? '3 5' : undefined} />
+              <text x={L - 10} y={y(top * t) + 4} textAnchor="end" fontSize="11" fill="#6b7280">{max ? short(top * t) : t === 0 ? '0' : ''}</text>
+            </g>
+          ))}
+          {rows.map((r, i) => (i % every === 0 || i === n - 1) && (
+            <text key={r.key} x={x(i)} y={H - 8} textAnchor="middle" fontSize="11" fill={future(r.key) ? '#c4c8d0' : '#6b7280'}>{mode === 'daily' ? Number(r.key.slice(8)) : MONTHS[Number(r.key.slice(5)) - 1]}</text>
+          ))}
+          {max > 0 && (
+            <>
+              <path d={area('ce')} fill="url(#gOut)" />
+              <path d={area('ci')} fill="url(#gIn)" />
+              <path d={path('ce')} fill="none" stroke="#ea7a1a" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+              <path d={path('ci')} fill="none" stroke="#2563eb" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+              {past.length > 0 && (
+                <>
+                  <circle cx={x(past.length - 1)} cy={y(past[past.length - 1].ci)} r="5" fill="#2563eb" stroke="#fff" strokeWidth="2" />
+                  <circle cx={x(past.length - 1)} cy={y(past[past.length - 1].ce)} r="5" fill="#ea7a1a" stroke="#fff" strokeWidth="2" />
+                </>
+              )}
+            </>
+          )}
+          {h && (
+            <g>
+              <line x1={x(hover)} x2={x(hover)} y1={T} y2={T + ih} stroke="#94a3b8" strokeDasharray="3 4" />
+              <circle cx={x(hover)} cy={y(h.ci)} r="5.5" fill="#2563eb" stroke="#fff" strokeWidth="2" />
+              <circle cx={x(hover)} cy={y(h.ce)} r="5.5" fill="#ea7a1a" stroke="#fff" strokeWidth="2" />
+            </g>
+          )}
+        </svg>
+        {max === 0 && <div className="adm-chart-empty">No income or expenses in this period yet.</div>}
+        {h && max > 0 && (
+          <div className={`rep-tip${hover > past.length * 0.7 && hover > n * 0.55 ? ' left' : ''}`} style={{ left: `${(x(hover) / W) * 100}%` }}>
+            <b>Up to {rowName(h.key)}</b>
+            <span><i className="in" /> Income <em>{formatLKR(h.ci)}</em></span>
+            <span><i className="out" /> Expenses <em>{formatLKR(h.ce)}</em></span>
+            <span className="net">Actual income <em>{money(h.ci - h.ce)}</em></span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -180,7 +319,7 @@ function Bars({ rows, mode, future, rowName }) {
   const iw = W - L - R, ih = H - T - B;
   const max = Math.max(0, ...rows.map((r) => Math.max(r.income, r.expenses)));
   const p = max ? 10 ** Math.floor(Math.log10(max)) : 1;
-  const top = max ? [1, 2, 2.5, 5, 10].map((n) => n * p).find((v) => v >= max) : 4;
+  const top = max ? [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].map((n) => n * p).find((v) => v >= max) : 4;
   const step = iw / rows.length;
   const bw = Math.max(4, Math.min(26, (step - 8) / 2));
   const every = step < 24 ? 2 : 1;
@@ -238,10 +377,13 @@ function HBars({ items, tone, empty }) {
   const max = items[0].value;
   return (
     <ul className={`rep-hbars ${tone}`}>
-      {items.map((x) => (
+      {items.map((x, i) => (
         <li key={x.label}>
-          <span className="rep-hb-top"><span>{x.label}</span><b className="num">{formatLKR(x.value)} <small>{Math.round((x.value / total) * 100)}%</small></b></span>
-          <span className="rep-hb-track"><i style={{ width: `${Math.max(2, (x.value / max) * 100)}%` }} /></span>
+          <span className="rep-rank">{i + 1}</span>
+          <div>
+            <span className="rep-hb-top"><span title={x.label}>{x.label}</span><b className="num">{formatLKR(x.value)} <small>{Math.round((x.value / total) * 100)}%</small></b></span>
+            <span className="rep-hb-track"><i style={{ width: `${Math.max(2, (x.value / max) * 100)}%` }} /></span>
+          </div>
         </li>
       ))}
     </ul>
