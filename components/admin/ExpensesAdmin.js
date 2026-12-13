@@ -81,7 +81,7 @@ export default function ExpensesAdmin({ initial, today }) {
             <button type="button" className="exp-all" onClick={() => setMonth(month === 'all' ? thisMonth : 'all')}>{month === 'all' ? 'This month' : 'Show all'}</button>
           </div>
           <div className="exp-head-r">
-            <Link href="/admin/reports" className="exp-report-link"><BarChart /> Income report</Link>
+            <Link href="/admin/reports" className="exp-report-link"><BarChart /> Income Report</Link>
             <button type="button" className="btn btn-primary exp-add" onClick={() => { setOk(''); setForm({}); }}><Plus /> Add expense</button>
           </div>
         </div>

@@ -13,7 +13,7 @@ const nav = [
   ['/admin/bookings', 'Bookings', Calendar, 'pending'],
   ['/admin/customers', 'Customers', Users],
   ['/admin/expenses', 'Expenses', Receipt],
-  ['/admin/reports', 'Income report', BarChart],
+  ['/admin/reports', 'Income Report', BarChart],
   ['/admin/pricing', 'Pricing', Tag],
   ['/admin/settings', 'Settings', Cog],
 ];

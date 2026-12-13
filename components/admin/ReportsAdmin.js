@@ -239,7 +239,7 @@ function High({ icon: Icon, label, value, note }) {
 // Running totals of income and expenses through the period, with a hover line.
 function Area({ rows, mode, future, rowName }) {
   const [hover, setHover] = useState(null);
-  const W = 1100, H = 300, L = 56, R = 14, T = 16, B = 30;
+  const W = 1100, H = 250, L = 56, R = 14, T = 16, B = 30;
   const iw = W - L - R, ih = H - T - B;
   let a = 0, b = 0;
   const pts = rows.map((r) => ({ ...r, ci: (a += r.income), ce: (b += r.expenses), fut: future(r.key) }));
@@ -316,7 +316,7 @@ function Area({ rows, mode, future, rowName }) {
 // Income and expense bars side by side for each day / month, with a hover card.
 function Bars({ rows, mode, future, rowName }) {
   const [hover, setHover] = useState(null);
-  const W = 1100, H = 300, L = 52, R = 8, T = 14, B = 30;
+  const W = 1100, H = 250, L = 52, R = 8, T = 14, B = 30;
   const iw = W - L - R, ih = H - T - B;
   const max = Math.max(0, ...rows.map((r) => Math.max(r.income, r.expenses)));
   const p = max ? 10 ** Math.floor(Math.log10(max)) : 1;

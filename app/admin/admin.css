@@ -1375,3 +1375,46 @@ i.out { background: #ea7a1a; }
   .pay-list li .pay-when { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
   .pay-box-head .adm-act-btn { margin-left: 0; }
 }
+
+/* ---------- income report: compact sizes ---------- */
+.rep-bar { padding: 9px 12px; gap: 12px; margin-bottom: 14px; }
+.rep-mode button { height: 30px; padding: 0 14px; font-size: 13px; }
+.rep-period .adm-icon-btn { width: 30px; height: 30px; font-size: 18px; }
+.rep-period b { min-width: 120px; font-size: 15px; font-weight: 700; }
+.rep-bar-right .btn { height: 34px; font-size: 13px; }
+.rep-hero-row { gap: 14px; margin-bottom: 14px; }
+.rep-hero { padding: 18px 20px; border-radius: 16px; }
+.rep-hero-top { font-size: 13px; gap: 9px; }
+.rep-hero-ic { width: 28px; height: 28px; border-radius: 8px; }
+.rep-hero-ic svg { width: 15px; height: 15px; }
+.rep-hero-num { margin-top: 10px; font-size: 30px; }
+.rep-hero-sub { margin-top: 4px; font-size: 13px; }
+.rep-hero .rep-split { margin-top: 16px; height: 8px; }
+.rep-split-legend { margin-top: 8px; font-size: 12.5px; }
+.rep-hero-row .rep-kpi { gap: 4px; padding: 16px 16px 0; border-radius: 16px; }
+.rep-hero-row .rep-kpi-ic { width: 28px; height: 28px; border-radius: 8px; }
+.rep-hero-row .rep-kpi-ic svg { width: 15px; height: 15px; }
+.rep-hero-row .rep-kpi small { font-size: 13px; }
+.rep-hero-row .rep-kpi > b { margin-top: 4px; font-size: 22px; }
+.rep-kpi-foot em { font-size: 12px; }
+.rep-spark { width: calc(100% + 32px); margin: 10px -16px 0; height: 44px; min-height: 40px; flex: 1 0 40px; max-height: 60px; }
+.rep-delta { font-size: 11.5px; padding: 2px 7px; }
+.rep-highs { gap: 12px; margin-bottom: 14px; }
+.rep-high { gap: 11px; padding: 12px 14px; border-radius: 12px; }
+.rep-high-ic { width: 32px; height: 32px; border-radius: 9px; }
+.rep-high-ic svg { width: 16px; height: 16px; }
+.rep-high small { font-size: 11.5px; }
+.rep-high b { font-size: 14px; }
+.rep-high em { font-size: 12px; }
+.rep-chart-card .adm-panel-head h2 { font-size: 15.5px; }
+.rep-chart-sub { font-size: 12.5px; }
+.rep-legend { font-size: 12.5px; gap: 12px; }
+.rep-mode.sm button { height: 28px; padding: 0 11px; font-size: 12px; }
+.rep-two .adm-panel-head h2, .rep-chart-card ~ .adm-panel .adm-panel-head h2 { font-size: 15.5px; }
+.rep-hb-top { font-size: 13px; }
+.rep-rank { width: 22px; height: 22px; font-size: 11px; border-radius: 6px; }
+.rep-hbars li { grid-template-columns: 22px minmax(0, 1fr); }
+.rep-hbars { gap: 11px; }
+.rep-table { font-size: 13.5px; }
+.rep-table td { padding: 10px; }
+@media (max-width: 760px) { .rep-hero-num { font-size: 28px; } }

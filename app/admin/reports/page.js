@@ -5,7 +5,7 @@ import { paymentsOf, signed, balanceOf } from '@/lib/payments';
 import { PageHead } from '@/components/admin/ui';
 import ReportsAdmin from '@/components/admin/ReportsAdmin';
 
-export const metadata = { title: 'Income report' };
+export const metadata = { title: 'Income Report' };
 
 export default async function ReportsPage() {
   await requireAdmin();
@@ -18,7 +18,7 @@ export default async function ReportsPage() {
   const costs = expenses.map((x) => ({ day: x.date, amount: Number(x.amount) || 0, type: expenseType(x) }));
   return (
     <>
-      <PageHead title="Income report" sub="Money in from bookings, money out from expenses, and what is left — your actual income." />
+      <PageHead title="Income Report" sub="Money in from bookings, money out from expenses, and what is left — your actual income." />
       <ReportsAdmin income={income} expenses={costs} today={today} toCollect={toCollect} toCollectCount={toCollectCount} />
     </>
   );
