@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { site } from '@/lib/site';
-import { Home, Car, Calendar, Users, Tag, Cog, LogOut, Bell, Menu, X } from '../Icons';
+import { Home, Car, Calendar, Users, Tag, Cog, LogOut, Bell, Menu, X, Receipt, BarChart } from '../Icons';
 import IdleLogout from './IdleLogout';
 
 const nav = [
@@ -12,6 +12,8 @@ const nav = [
   ['/admin/cars', 'Vehicles', Car],
   ['/admin/bookings', 'Bookings', Calendar, 'pending'],
   ['/admin/customers', 'Customers', Users],
+  ['/admin/expenses', 'Expenses', Receipt],
+  ['/admin/reports', 'Income report', BarChart],
   ['/admin/pricing', 'Pricing', Tag],
   ['/admin/settings', 'Settings', Cog],
 ];
