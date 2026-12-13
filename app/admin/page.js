@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { requireAdmin, loadAdminData, dashboardStats, statusOf, isActive } from '@/lib/admin';
 import { formatLKR } from '@/lib/pricing';
+import { listAll } from '@/lib/store';
 import { niceDate } from '@/lib/format';
 import { Stat, Badge, Card, Empty } from '@/components/admin/ui';
 import { Car, Calendar, CheckCircle, Wallet, Zap, Plus, Tag, Chevron } from '@/components/Icons';
@@ -18,9 +19,12 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 // A simple home page for the admin: the few numbers that matter, what's coming up, and the cars.
 export default async function Dashboard() {
   await requireAdmin();
-  const data = await loadAdminData();
+  const [data, expenses] = await Promise.all([loadAdminData(), listAll('expenses').catch(() => [])]);
   const { cars, bookings, today } = data;
   const s = dashboardStats(data);
+  // actual income this month = payments received − expenses (the same figure as the Income Report)
+  const spent = expenses.filter((x) => String(x.date).startsWith(today.slice(0, 7))).reduce((t, x) => t + (Number(x.amount) || 0), 0);
+  const actual = s.revenue - spent;
   const shown = cars.filter((c) => !c.hidden);
 
   // pick-ups and returns from today onwards
@@ -63,7 +67,7 @@ export default async function Dashboard() {
       <div className="adm-stats">
         <Stat icon={Calendar} label="Waiting to confirm" value={s.pending} note={s.pending ? 'Tap to confirm them' : 'All done'} href="/admin/bookings?status=pending" />
         <Stat icon={CheckCircle} label="Cars free today" value={`${s.available} of ${shown.length}`} note={`${plural(s.out, 'car')} out on rent`} href="/admin/cars" />
-        <Stat icon={Wallet} label="Income this month" value={formatLKR(s.revenue)} note="Payments received" href="/admin/reports" />
+        <Stat icon={Wallet} label="Actual income this month" value={actual < 0 ? `− ${formatLKR(-actual)}` : formatLKR(actual)} note={`Income ${formatLKR(s.revenue)} − expenses ${formatLKR(spent)}`} href="/admin/reports" />
       </div>
 
       <div className="adm-grid">

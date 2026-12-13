@@ -195,7 +195,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
         { label: 'Waiting to confirm', value: String(sum.pending) },
         { label: 'Upcoming (confirmed)', value: String(sum.upcoming) },
         { label: 'Cars out today', value: String(sum.out) },
-        { label: 'Income this month', value: formatLKR(sum.income) },
+        { label: 'Payments received this month', value: formatLKR(sum.income) },
       ],
       columns: [
         { header: 'Ref', nowrap: true }, { header: 'Customer', bold: true }, { header: 'Phone', nowrap: true }, { header: 'Vehicle' }, { header: 'Pick-up', nowrap: true }, { header: 'Return', nowrap: true },
@@ -216,7 +216,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
 
   const actions = (b) => {
     const btn = (status, label, cls, Icon) => (
-      <button key={status} className={`adm-act-btn ${cls}`} disabled={!!busy} onClick={() => setStatus(b, status)}>{busy === b.id + status ? '…' : <><Icon /> {label}</>}</button>
+      <button key={status} className={`adm-act-btn ${cls}`} disabled={!!busy} onClick={() => setStatus(b, status)} title={status === 'completed' ? 'Mark the car as returned' : undefined}>{busy === b.id + status ? '…' : <><Icon /> {label}</>}</button>
     );
     const cancel = (
       <button key="cancel" className="adm-act-icon" disabled={!!busy} onClick={() => setStatus(b, 'cancelled')} title="Cancel booking" aria-label={`Cancel booking ${b.id}`}><X /></button>
@@ -225,14 +225,14 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
       <button key="pay" className="adm-act-btn pay" disabled={!!busy} onClick={() => setPay({ id: b.id, start: paidOf(b) > 0 || b.status === 'completed' ? 'full' : 'advance' })} title={`Add a payment · ${formatLKR(balanceOf(b))} to pay`}><Wallet /> Pay</button>
     );
     if (b.status === 'pending') return [payBtn, btn('confirmed', 'Confirm', 'ok', Check), cancel].filter(Boolean);
-    if (b.status === 'confirmed') return [payBtn, btn('completed', 'Mark returned', 'dark', Car), cancel].filter(Boolean);
+    if (b.status === 'confirmed') return [payBtn, btn('completed', 'Returned', 'dark', Car), cancel].filter(Boolean);
     if (b.status === 'cancelled') return [btn('pending', 'Restore', 'ghost', Clock)];
     return [payBtn].filter(Boolean);
   };
 
   return (
     <>
-      <div className="adm-vsum">
+      <div className="adm-vsum three">
         <button className={`adm-sum-btn ${tab === 'pending' ? 'on' : ''}`} onClick={() => { setTab('pending'); setPeriod('all'); }}>
           <span className="ic warn"><Clock /></span><p><b>{sum.pending}</b><small>Waiting for confirmation</small></p>
         </button>
@@ -242,7 +242,6 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
         <button className={`adm-sum-btn ${period === 'today' ? 'on' : ''}`} onClick={() => { setTab('all'); setPeriod('today'); }}>
           <span className="ic"><Car /></span><p><b>{sum.out}</b><small>Cars on rent now</small></p>
         </button>
-        <div><span className="ic"><Wallet /></span><p><b className="num">{formatLKR(sum.income)}</b><small>Income this month</small></p></div>
       </div>
 
       {msg.ok && <p className="admin-ok">{msg.ok}{msg.wa && <> <a href={msg.wa} target="_blank" rel="noreferrer" className="adm-link">Open WhatsApp</a></>}</p>}

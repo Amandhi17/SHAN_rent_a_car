@@ -1418,3 +1418,6 @@ i.out { background: #ea7a1a; }
 .rep-table { font-size: 13.5px; }
 .rep-table td { padding: 10px; }
 @media (max-width: 760px) { .rep-hero-num { font-size: 28px; } }
+.adm-vsum.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.adm-bookings .adm-who-t b, .adm-bookings .adm-who-t .adm-sub { max-width: 135px; }
+.adm-bookings .adm-car .adm-who-t b { max-width: 110px; }
