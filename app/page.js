@@ -8,7 +8,17 @@ import { site } from '@/lib/site';
 import { waLink, driverEnquiryMessage } from '@/lib/whatsapp';
 import { businessSchema, faqSchema } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
-import { Arrow, WhatsApp, Car, Wheel, Shield, Pin } from '@/components/Icons';
+import { Arrow, WhatsApp, Car, Wheel, Shield, Pin, Plane, Users, Bag, Calendar } from '@/components/Icons';
+
+// Trips we do with a driver (home page, chauffeur section)
+const driverServices = [
+  [Plane, 'Airport transfers', 'Pick-up and drop at Katunayake airport'],
+  [Car, 'Colombo transfers', 'Door-to-door trips to and from Colombo'],
+  [Users, 'Family tours', 'Relaxed trips for the whole family'],
+  [Pin, 'City tours', 'See Kurunegala and nearby places'],
+  [Bag, 'Company tours', 'Staff trips, outings and business travel'],
+  [Calendar, 'Weddings & events', 'A clean car and driver for your day'],
+];
 
 export const dynamic = 'force-dynamic';
 export const metadata = { alternates: { canonical: '/' } };
@@ -87,7 +97,13 @@ export default async function Home() {
             <p className="eyebrow">Chauffeur service</p>
             <h2 className="h2">Rather not drive? Bring one of our drivers.</h2>
             <p className="lead">Any of our cars can be booked with a driver. Message us on WhatsApp and we&apos;ll give you the driver rate for your trip.</p>
-            <a href={waLink(driverEnquiryMessage())} className="btn btn-dark" style={{ marginTop: 26 }} target="_blank" rel="noreferrer"><WhatsApp size={18} /> Book with a driver</a>
+            <ul className="drv-services" aria-label="Services with a driver">
+              {driverServices.map(([Icon, title, sub]) => (
+                <li key={title}><span className="drv-ic"><Icon /></span><span><b>{title}</b><small>{sub}</small></span></li>
+              ))}
+            </ul>
+            <p className="drv-more">…and any other trip you have in mind — just ask us.</p>
+            <a href={waLink(driverEnquiryMessage())} className="btn btn-dark" style={{ marginTop: 22 }} target="_blank" rel="noreferrer"><WhatsApp size={18} /> Book with a driver</a>
           </div>
         </div>
       </section>
