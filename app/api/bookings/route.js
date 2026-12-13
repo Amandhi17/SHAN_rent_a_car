@@ -7,9 +7,9 @@ import { isLoggedIn } from '@/lib/auth';
 import { quote } from '@/lib/pricing';
 import { add, update, list, activeBookingsForCar } from '@/lib/store';
 import { niceDate } from '@/lib/format';
+import { paymentsOf } from '@/lib/payments';
 
 const overlaps = (a1, a2, b1, b2) => a1 < b2 && b1 < a2;
-const lkr = (n) => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-LK');
 
 export async function POST(req) {
   let body;
@@ -47,6 +47,7 @@ export async function POST(req) {
     id: uniqueBookingRef(await list('bookings')),
     createdAt: new Date().toISOString(),
     status: 'pending',
+    payments: [],
     car: car.slug,
     carName: car.name,
     from: body.from,
@@ -63,31 +64,26 @@ export async function POST(req) {
 }
 
 // used by the admin panel: pending → confirmed → completed (returned), or cancelled.
-// Send { id, advance } instead to record the advance the customer has paid.
 export async function PATCH(req) {
   const body = await req.json().catch(() => ({}));
   const { id, status } = body;
   if (!(await isLoggedIn())) return NextResponse.json({ error: 'Not allowed' }, { status: 401 });
-  if (body.advance !== undefined && status === undefined) {
-    const b = (await list('bookings')).find((x) => x.id === String(id || ''));
-    if (!b) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    const advance = Math.round(Number(body.advance));
-    if (!Number.isFinite(advance) || advance < 0) return NextResponse.json({ error: 'Please enter a valid amount.' }, { status: 400 });
-    if (advance > (Number(b.total) || 0)) return NextResponse.json({ error: `The advance can't be more than the total (${lkr(b.total)}).` }, { status: 400 });
-    const now = new Date().toISOString();
-    const row = await update('bookings', b.id, { advance, advanceAt: advance ? now : '', updatedAt: now });
-    return NextResponse.json({ booking: row });
-  }
+  // payments are added with /api/admin/payments (the Pay button)
+  if (body.advance !== undefined && status === undefined) return NextResponse.json({ error: 'Please use the Pay button to add payments.' }, { status: 400 });
   if (!['pending', 'confirmed', 'completed', 'cancelled'].includes(status)) return NextResponse.json({ error: 'Bad status' }, { status: 400 });
+  const b = (await list('bookings')).find((x) => x.id === String(id || ''));
+  if (!b) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   // confirming blocks the dates on the website — make sure they aren't taken already
   if (status === 'confirmed') {
-    const b = (await list('bookings')).find((x) => x.id === String(id || ''));
-    if (b) {
+    {
       const other = (await activeBookingsForCar(b.car)).find((x) => x.id !== b.id && overlaps(x.from, x.to, b.from, b.to));
       if (other) return NextResponse.json({ error: `Can't confirm: the ${b.carName} is already confirmed for ${other.id} (${niceDate(other.from)} – ${niceDate(other.to)}). Cancel or move one of them first.` }, { status: 409 });
     }
   }
-  const row = await update('bookings', String(id || ''), { status, updatedAt: new Date().toISOString() });
+  const patch = { status, updatedAt: new Date().toISOString() };
+  // older bookings keep their payments as they are now (so "returned" no longer means "paid")
+  if (!Array.isArray(b.payments)) patch.payments = paymentsOf(b);
+  const row = await update('bookings', b.id, patch);
   if (!row) return NextResponse.json({ error: 'Not found' }, { status: 404 });
   return NextResponse.json({ booking: row });
 }

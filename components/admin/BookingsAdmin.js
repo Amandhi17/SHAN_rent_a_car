@@ -6,7 +6,9 @@ import { formatLKR, quote } from '@/lib/pricing';
 import { niceDate } from '@/lib/format';
 import { phoneDigits, waTo, normalizePhone } from '@/lib/phone';
 import { confirmationMessage, returnMessage } from '@/lib/whatsapp';
-import { InvoiceCell, InvoiceModal } from './Invoices';
+import { InvoicesPanel } from './Invoices';
+import PayModal from './PayModal';
+import { chargesOf, paidOf, balanceOf, paymentsOf, signed, PAY_KINDS } from '@/lib/payments';
 import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
 import { Badge, Empty } from './ui';
 import ExportMenu from './ExportMenu';
@@ -32,10 +34,6 @@ const asDay = (iso) => new Date(String(iso).slice(0, 10) + 'T00:00:00Z');
 const dayMonth = (iso) => (iso ? asDay(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—');
 const weekday = (iso) => (iso ? asDay(iso).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) : '');
 const isActive = (b) => b.status === 'pending' || b.status === 'confirmed';
-const advanceOf = (b) => Math.max(0, Number(b.advance) || 0);
-// money received: full total once the car is returned, otherwise the advance
-const receivedOf = (b) => (b.status === 'completed' ? Number(b.total) || 0 : advanceOf(b));
-const balanceOf = (b) => (b.status === 'completed' ? 0 : Math.max(0, (Number(b.total) || 0) - advanceOf(b)));
 
 export default function BookingsAdmin({ initial, cars = [], today, startStatus = 'all', startQuery = '', prefill = null }) {
   const router = useRouter();
@@ -46,7 +44,8 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
   const [sort, setSort] = useState('newest');
   const [view, setView] = useState('list');
   const [open, setOpen] = useState(startQuery ? initial.find((b) => b.id === startQuery)?.id : null);
-  const [invoice, setInvoice] = useState(null); // { id, type } of the invoice window
+  const [pay, setPay] = useState(null); // the Pay pop-up: { id, start, then }
+  const [ask, setAsk] = useState(null); // a question before Mark returned / Cancel: { id, type }
   const [adding, setAdding] = useState(!!prefill);
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState({ ok: '', err: '' });
@@ -60,7 +59,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     pending: rows.filter((b) => b.status === 'pending').length,
     upcoming: rows.filter((b) => b.status === 'confirmed' && b.from >= today).length,
     out: rows.filter((b) => b.status === 'confirmed' && b.from <= today && today < b.to).length,
-    income: rows.filter((b) => b.status !== 'cancelled' && String(b.from).startsWith(month)).reduce((s, b) => s + receivedOf(b), 0), // money received
+    income: rows.reduce((s, b) => s + paymentsOf(b).filter((p) => String(p.date).startsWith(month)).reduce((t, p) => t + signed(p), 0), 0), // payments received this month
   }), [rows, today, month]);
 
   const counts = useMemo(() => {
@@ -98,8 +97,11 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
   // WhatsApp message to the customer for these status changes
   const waLinkFor = (b, status) => (status === 'confirmed' ? confirmLink(b) : status === 'completed' ? returnLink(b) : '');
 
-  async function setStatus(b, status) {
-    if (status === 'cancelled' && !confirm(`Cancel booking ${b.id} for ${b.name}?`)) return;
+  async function setStatus(b, status, { checked = false } = {}) {
+    // money still due when the car comes back, or already paid when cancelling: ask first
+    if (!checked && status === 'completed' && balanceOf(b) > 0) return setAsk({ id: b.id, type: 'return' });
+    if (!checked && status === 'cancelled' && paidOf(b) > 0) return setAsk({ id: b.id, type: 'cancel' });
+    if (!checked && status === 'cancelled' && !confirm(`Cancel booking ${b.id} for ${b.name}?`)) return;
     // Confirm and Mark returned also open WhatsApp with a message to the customer. The tab is
     // opened now (while the click still counts) so pop-up blockers allow it; it is filled
     // in once the booking is saved, or closed if saving fails.
@@ -113,7 +115,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
       wa?.close();
       return setMsg({ ok: '', err: res?.status === 401 ? 'Your login has expired. Please log in again.' : data.error || 'Could not update the booking.' });
     }
-    setRows((all) => all.map((x) => (x.id === b.id ? { ...x, status } : x)));
+    setRows((all) => all.map((x) => (x.id === b.id ? { ...x, ...(data.booking || {}), status } : x)));
     const url = waLinkFor({ ...b, status }, status);
     if (url) {
       if (wa) { wa.opener = null; wa.location.href = url; }
@@ -123,19 +125,51 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     router.refresh(); // update the sidebar numbers
   }
 
-  // record the advance the customer paid; returns an error message, or '' when saved
-  async function saveAdvance(b, amount) {
-    const res = await fetch('/api/bookings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, advance: amount }) }).catch(() => null);
+  // a booking changed on the server (payment, invoice): show the new copy
+  function patchRow(bk) {
+    setRows((all) => all.map((x) => (x.id === bk.id ? { ...x, ...bk, status: bk.status || x.status } : x)));
+    router.refresh();
+  }
+
+  // after the Pay pop-up saves
+  function paid(bk, payment, inv, then) {
+    patchRow(bk);
+    setPay(null);
+    const due = balanceOf(bk);
+    setMsg({ ok: `${payment.kind === 'full' ? 'Full payment' : 'Advance'} of ${formatLKR(payment.amount)} added for ${bk.id}. ${due ? `Balance to pay: ${formatLKR(due)}.` : 'Fully paid ✓'}${inv ? ` Invoice ${inv.no} — WhatsApp opened, press Send.` : ''}`, err: '' });
+    if (then === 'return') setStatus({ ...bk, status: 'confirmed' }, 'completed', { checked: true });
+  }
+
+  // undo a payment added by mistake
+  async function undoPayment(b, p) {
+    if (!confirm(`Remove this payment?\n\n${PAY_KINDS[p.kind] || p.kind} · ${formatLKR(p.amount)} · ${p.date}\n\nIt will be taken off the income. Invoices already sent are not changed.`)) return;
+    const res = await fetch('/api/admin/payments', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, paymentId: p.id }) }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
-    if (!res || !res.ok) return res?.status === 401 ? 'Your login has expired. Please log in again.' : data.error || 'Could not save the advance.';
-    setRows((all) => all.map((x) => (x.id === b.id ? { ...x, advance: data.booking.advance } : x)));
-    setMsg({ ok: amount > 0 ? `Advance of ${formatLKR(amount)} saved for ${b.id}. Balance to pay: ${formatLKR(balanceOf({ ...b, advance: amount }))}.` : `Advance removed for ${b.id}.`, err: '' });
-    return '';
+    if (!res || !res.ok) return setMsg({ ok: '', err: data.error || 'Could not remove the payment.' });
+    patchRow(data.booking);
+    setMsg({ ok: `Payment removed from ${b.id}.`, err: '' });
+  }
+
+  // cancelling a booking the customer already paid for: refund, or keep the money
+  async function cancelPaid(b, refund) {
+    setAsk(null);
+    const amount = paidOf(b);
+    if (refund) {
+      setBusy(b.id + 'cancelled');
+      const res = await fetch('/api/admin/payments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, kind: 'refund', amount, method: 'Cash', note: 'Refund — booking cancelled' }) }).catch(() => null);
+      const data = res ? await res.json().catch(() => ({})) : {};
+      setBusy('');
+      if (!res || !res.ok) return setMsg({ ok: '', err: data.error || 'Could not save the refund.' });
+      patchRow(data.booking);
+      b = { ...b, ...data.booking };
+    }
+    await setStatus(b, 'cancelled', { checked: true });
+    setMsg({ ok: `Booking ${b.id} cancelled. ${refund ? `Refund of ${formatLKR(amount)} recorded — taken off the income.` : `${formatLKR(amount)} kept as income.`}`, err: '' });
   }
 
   function exportCsv() {
-    const head = ['Ref', 'Requested', 'Status', 'Customer', 'Phone', 'Email', 'Vehicle', 'Pick-up', 'Return', 'Days', 'Location', 'Extras', 'Total (LKR)', 'Advance paid (LKR)', 'Balance (LKR)', 'Notes'];
-    const data = list.map((b) => [b.id, b.when, b.status, b.name, b.phone, b.email, b.carName, b.from, b.to, b.days, b.location, (b.extraLabels || []).join('; '), b.total, advanceOf(b), balanceOf(b), b.notes]);
+    const head = ['Ref', 'Requested', 'Status', 'Customer', 'Phone', 'Email', 'Vehicle', 'Pick-up', 'Return', 'Days', 'Location', 'Extras', 'Total (LKR)', 'Paid (LKR)', 'Balance (LKR)', 'Notes'];
+    const data = list.map((b) => [b.id, b.when, b.status, b.name, b.phone, b.email, b.carName, b.from, b.to, b.days, b.location, (b.extraLabels || []).join('; '), chargesOf(b), paidOf(b), balanceOf(b), b.notes]);
     const csv = [head, ...data].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
@@ -151,8 +185,8 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     const parts = [tab === 'all' ? 'All statuses' : cap(tab), PERIODS.find(([k]) => k === period)?.[1] || 'Any date'];
     if (q.trim()) parts.push(`Search: "${q.trim()}"`);
     parts.push(`${list.length} booking${list.length === 1 ? '' : 's'}`);
-    const value = list.filter((b) => b.status !== 'cancelled').reduce((s, b) => s + (Number(b.total) || 0), 0);
-    const paid = list.filter((b) => b.status !== 'cancelled').reduce((s, b) => s + advanceOf(b), 0);
+    const value = list.filter((b) => b.status !== 'cancelled').reduce((s, b) => s + chargesOf(b), 0);
+    const paid = list.filter((b) => b.status !== 'cancelled').reduce((s, b) => s + paidOf(b), 0);
     return exportPdf({
       title: 'Bookings Report',
       filename: `shan-bookings-${today}.pdf`,
@@ -165,9 +199,9 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
       ],
       columns: [
         { header: 'Ref', nowrap: true }, { header: 'Customer', bold: true }, { header: 'Phone', nowrap: true }, { header: 'Vehicle' }, { header: 'Pick-up', nowrap: true }, { header: 'Return', nowrap: true },
-        { header: 'Days', align: 'center' }, { header: 'Location' }, { header: 'Extras' }, { header: 'Status' }, { header: 'Total', align: 'right', nowrap: true }, { header: 'Advance', align: 'right', nowrap: true }, { header: 'Balance', align: 'right', nowrap: true },
+        { header: 'Days', align: 'center' }, { header: 'Location' }, { header: 'Extras' }, { header: 'Status' }, { header: 'Total', align: 'right', nowrap: true }, { header: 'Paid', align: 'right', nowrap: true }, { header: 'Balance', align: 'right', nowrap: true },
       ],
-      rows: list.map((b) => [b.id, b.name, b.phone, b.carName, niceDate(b.from, { weekday: false, year: true }), niceDate(b.to, { weekday: false, year: true }), b.days, b.location || '-', (b.extraLabels || []).join(', ') || '-', cap(b.status), formatLKR(b.total || 0), advanceOf(b) ? formatLKR(advanceOf(b)) : '-', formatLKR(balanceOf(b))]),
+      rows: list.map((b) => [b.id, b.name, b.phone, b.carName, niceDate(b.from, { weekday: false, year: true }), niceDate(b.to, { weekday: false, year: true }), b.days, b.location || '-', (b.extraLabels || []).join(', ') || '-', cap(b.status), formatLKR(chargesOf(b)), paidOf(b) ? formatLKR(paidOf(b)) : '-', formatLKR(balanceOf(b))]),
       totals: ['', 'Total (excl. cancelled)', '', '', '', '', '', '', '', '', formatLKR(value), formatLKR(paid), formatLKR(value - paid)],
       status: { col: 9, colors: { Pending: 'amber', Confirmed: 'green', Completed: 'blue', Cancelled: 'red' } },
     });
@@ -187,10 +221,13 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     const cancel = (
       <button key="cancel" className="adm-act-icon" disabled={!!busy} onClick={() => setStatus(b, 'cancelled')} title="Cancel booking" aria-label={`Cancel booking ${b.id}`}><X /></button>
     );
-    if (b.status === 'pending') return [btn('confirmed', 'Confirm', 'ok', Check), cancel];
-    if (b.status === 'confirmed') return [btn('completed', 'Mark returned', 'dark', Car), cancel];
+    const payBtn = balanceOf(b) > 0 && (
+      <button key="pay" className="adm-act-btn pay" disabled={!!busy} onClick={() => setPay({ id: b.id, start: paidOf(b) > 0 || b.status === 'completed' ? 'full' : 'advance' })} title={`Add a payment · ${formatLKR(balanceOf(b))} to pay`}><Wallet /> Pay</button>
+    );
+    if (b.status === 'pending') return [payBtn, btn('confirmed', 'Confirm', 'ok', Check), cancel].filter(Boolean);
+    if (b.status === 'confirmed') return [payBtn, btn('completed', 'Mark returned', 'dark', Car), cancel].filter(Boolean);
     if (b.status === 'cancelled') return [btn('pending', 'Restore', 'ghost', Clock)];
-    return [];
+    return [payBtn].filter(Boolean);
   };
 
   return (
@@ -249,10 +286,10 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table adm-bookings adm-cards">
-              <thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Rental period</th><th>Payment</th><th>Status</th><th>Invoice</th><th className="r">Actions</th></tr></thead>
+              <thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Rental period</th><th>Payment</th><th>Status</th><th className="r">Actions</th></tr></thead>
               <tbody>
                 {list.map((b) => (
-                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} onAdvance={saveAdvance} waLink={waLinkFor(b, b.status)} onInvoice={(bk, type) => setInvoice({ id: bk.id, type })} carImg={carOf(b)?.image || ''} />
+                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} waLink={waLinkFor(b, b.status)} carImg={carOf(b)?.image || ''} onPay={() => setPay({ id: b.id, start: paidOf(b) > 0 || b.status === 'completed' ? 'full' : 'advance' })} onUndo={undoPayment} onUpdated={patchRow} onMsg={setMsg} />
                 ))}
               </tbody>
             </table>
@@ -262,24 +299,37 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
       </div>
 
       {adding && <NewBooking cars={cars} today={today} initial={prefill} onClose={() => setAdding(false)} onDone={added} />}
-      {invoice && rows.find((x) => x.id === invoice.id) && (
-        <InvoiceModal
-          b={rows.find((x) => x.id === invoice.id)}
-          type={invoice.type}
-          car={carOf(rows.find((x) => x.id === invoice.id))}
-          onClose={() => setInvoice(null)}
-          onCreated={(bk) => { setRows((all) => all.map((x) => (x.id === bk.id ? { ...x, ...bk } : x))); router.refresh(); }}
+      {pay && rows.find((x) => x.id === pay.id) && (
+        <PayModal
+          b={rows.find((x) => x.id === pay.id)}
+          car={carOf(rows.find((x) => x.id === pay.id))}
+          today={today}
+          start={pay.start}
+          title={pay.then === 'return' ? 'Take payment & mark returned' : 'Add payment'}
+          saveLabel={pay.then === 'return' ? 'Save & mark returned' : ''}
+          onClose={() => setPay(null)}
+          onDone={(bk, payment, inv) => paid(bk, payment, inv, pay.then)}
+        />
+      )}
+      {ask && rows.find((x) => x.id === ask.id) && (
+        <AskModal
+          b={rows.find((x) => x.id === ask.id)}
+          type={ask.type}
+          onClose={() => setAsk(null)}
+          onPayThenReturn={() => { setAsk(null); setPay({ id: ask.id, start: 'full', then: 'return' }); }}
+          onReturnLater={() => { const b = rows.find((x) => x.id === ask.id); setAsk(null); setStatus(b, 'completed', { checked: true }); }}
+          onCancel={(refund) => cancelPaid(rows.find((x) => x.id === ask.id), refund)}
         />
       )}
     </>
   );
 }
 
-function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '', onInvoice, carImg = '' }) {
+function BookingRow({ b, today, open, onToggle, actions, waLink = '', carImg = '', onPay, onUndo, onUpdated, onMsg }) {
   const soon = isActive(b) && (b.from === today ? 'Pick-up today' : b.to === today ? 'Return today' : b.from === addDays(today, 1) ? 'Pick-up tomorrow' : '');
-  const total = Number(b.total) || 0;
-  const paid = b.status === 'completed' || b.paidInFull ? total : Math.min(total, advanceOf(b));
-  const due = Math.max(0, total - paid);
+  const total = chargesOf(b);
+  const paid = Math.max(0, paidOf(b));
+  const due = balanceOf(b);
   return (
     <>
       <tr className={`adm-brow s-${b.status}${open ? ' is-open' : ''}`}>
@@ -312,7 +362,7 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '',
         </td>
         <td data-label="Payment" className="num">
           <b className="adm-amt">{formatLKR(total)}</b>
-          {b.status !== 'cancelled' && (
+          {b.status === 'cancelled' ? (paid > 0 && <div className="adm-paid"><small>Kept {formatLKR(paid)}</small></div>) : (
             <div className="adm-paid">
               <span className="adm-bar" aria-hidden="true"><i style={{ width: `${total ? Math.round((paid / total) * 100) : 0}%` }} /></span>
               {due === 0 && paid > 0 ? <small className="ok">Fully paid</small>
@@ -322,7 +372,6 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '',
           )}
         </td>
         <td data-label="Status"><Badge status={b.status} /></td>
-        <td data-label="Invoice"><InvoiceCell b={b} onOpen={onInvoice} /></td>
         <td className={`r ca ${actions.length ? '' : 'empty'}`}>
           <div className="adm-actions">
             {actions}
@@ -331,7 +380,7 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '',
       </tr>
       {open && (
         <tr className="adm-detail">
-          <td colSpan={8}>
+          <td colSpan={7}>
             <div className="adm-detail-grid">
               <div><small>Phone</small><a href={`tel:${b.phone}`}><Phone /> {b.phone}</a></div>
               <div><small>Email</small>{b.email || '—'}</div>
@@ -341,7 +390,7 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '',
               <div><small>Requested</small>{b.when}</div>
               <div className="wide"><small>Notes</small>{b.notes || '—'}</div>
             </div>
-            {['pending', 'confirmed'].includes(b.status) && <AdvanceBox b={b} onSave={onAdvance} />}
+            <PaymentsBox b={b} onPay={onPay} onUndo={onUndo} onUpdated={onUpdated} onMsg={onMsg} />
             {waLink && (
               <div className="adm-wa-confirm">
                 <span>{b.status === 'completed' ? 'Send the customer a thank-you message on WhatsApp (rental summary, feedback and book again).' : 'Send the customer the booking confirmation on WhatsApp (dates, total, advance and balance).'}</span>
@@ -355,43 +404,6 @@ function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '',
   );
 }
 
-// advance payment: the owner types what the customer paid, the balance is worked out
-function AdvanceBox({ b, onSave }) {
-  const [val, setVal] = useState(advanceOf(b) ? String(advanceOf(b)) : '');
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const total = Number(b.total) || 0;
-  const typed = Math.round(Number(val) || 0);
-  const changed = typed !== advanceOf(b);
-  async function save(amount) {
-    if (amount < 0) return setErr('Please enter a valid amount.');
-    if (amount > total) return setErr(`The advance can't be more than the total (${formatLKR(total)}).`);
-    setBusy(true);
-    setErr('');
-    const e = await onSave(b, amount);
-    setBusy(false);
-    if (e) setErr(e);
-    else setVal(amount ? String(amount) : '');
-  }
-  return (
-    <form className="adm-advance" onSubmit={(e) => { e.preventDefault(); save(typed); }}>
-      <div className="adm-advance-in">
-        <label className="lbl" htmlFor={`adv-${b.id}`}>Advance paid (Rs.)</label>
-        <div className="adm-advance-row">
-          <input id={`adv-${b.id}`} className="input" type="number" inputMode="numeric" min="0" max={total} step="1" placeholder="0" value={val} onChange={(e) => { setVal(e.target.value.replace(/[^0-9]/g, '')); setErr(''); }} />
-          <button className="btn btn-primary btn-sm" disabled={busy || !changed}>{busy ? 'Saving…' : 'Save'}</button>
-          {advanceOf(b) > 0 && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => save(0)}>Remove</button>}
-        </div>
-        {err && <p className="err">{err}</p>}
-      </div>
-      <div className="adm-advance-sum">
-        <div><span>Total</span><b>{formatLKR(total)}</b></div>
-        <div><span>Advance paid</span><b>− {formatLKR(Math.min(typed, total))}</b></div>
-        <div className="bal"><span>Balance to pay</span><b>{formatLKR(Math.max(0, total - typed))}</b></div>
-      </div>
-    </form>
-  );
-}
 
 // Cars down the side, days across the top: who has which car when
 function Timeline({ cars, rows, today, onPick }) {
@@ -533,6 +545,79 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
           <button className="btn btn-primary btn-sm" disabled={busy || !q || q.days < 1}><Plus /> {busy ? 'Saving…' : 'Add booking'}</button>
         </div>
       </form>
+    </div>
+  );
+}
+
+// Payments in the booking details: what was paid, when, and the balance; undo a mistake.
+function PaymentsBox({ b, onPay, onUndo, onUpdated, onMsg }) {
+  const pays = paymentsOf(b);
+  const total = chargesOf(b);
+  const paid = paidOf(b);
+  const due = balanceOf(b);
+  const nice = (d) => (d ? new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+  return (
+    <div className="pay-box">
+      <div className="pay-box-head">
+        <h4><Wallet /> Payments</h4>
+        <div className="pay-box-sum num">
+          <span>Total <b>{formatLKR(total)}</b></span>
+          <span>Paid <b className="ok">{formatLKR(paid)}</b></span>
+          {b.status !== 'cancelled' && <span>Balance <b className={due ? 'due' : 'ok'}>{due ? formatLKR(due) : 'Fully paid'}</b></span>}
+        </div>
+        {b.status !== 'cancelled' && due > 0 && <button type="button" className="adm-act-btn pay" onClick={onPay}><Wallet /> Pay</button>}
+      </div>
+      {pays.length === 0 ? (
+        <p className="adm-muted pay-none">No payments yet. Press <b>Pay</b> when the customer pays an advance or the full amount.</p>
+      ) : (
+        <ul className="pay-list">
+          {pays.map((p) => (
+            <li key={p.id} className={p.kind}>
+              <span className={`pay-kind ${p.kind}`}>{PAY_KINDS[p.kind] || p.kind}</span>
+              <span className="pay-when">{nice(p.date)} · {p.method || 'Cash'}{p.note ? ` · ${p.note}` : ''}</span>
+              <b className="num">{p.kind === 'refund' ? '− ' : ''}{formatLKR(p.amount)}</b>
+              <button type="button" className="adm-act-icon" title="Remove this payment" aria-label="Remove this payment" onClick={() => onUndo(b, p)}><X /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <InvoicesPanel b={b} onUpdated={onUpdated} onMsg={onMsg} />
+    </div>
+  );
+}
+
+// Asked before Mark returned (money still due) or Cancel (customer already paid).
+function AskModal({ b, type, onClose, onPayThenReturn, onReturnLater, onCancel }) {
+  const due = balanceOf(b);
+  const paid = paidOf(b);
+  return (
+    <div className="adm-modal-bg" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="adm-modal ask-modal" role="dialog" aria-modal="true">
+        <button type="button" className="adm-icon-btn adm-modal-x" onClick={onClose} aria-label="Close"><X /></button>
+        {type === 'return' ? (
+          <>
+            <span className="ask-ic warn"><Wallet /></span>
+            <h2>{formatLKR(due)} is still to be paid</h2>
+            <p>{b.name} has paid {formatLKR(paid)} of {formatLKR(chargesOf(b))} for {b.id}. Take the payment now, or mark the car as returned and collect it later.</p>
+            <div className="ask-btns">
+              <button type="button" className="btn pay-save" onClick={onPayThenReturn}><Wallet /> Take payment & mark returned</button>
+              <button type="button" className="btn btn-ghost" onClick={onReturnLater}>Mark returned — collect later</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="ask-ic bad"><X /></span>
+            <h2>Cancel {b.id}?</h2>
+            <p>{b.name} has already paid <b>{formatLKR(paid)}</b>. Did you give the money back?</p>
+            <div className="ask-btns">
+              <button type="button" className="btn btn-primary" onClick={() => onCancel(true)}>Refunded — cancel booking</button>
+              <button type="button" className="btn btn-ghost" onClick={() => onCancel(false)}>Kept the money — cancel booking</button>
+              <button type="button" className="ask-back" onClick={onClose}>Don&apos;t cancel</button>
+            </div>
+            <small className="adm-muted">A refund is taken off the income. Money you keep stays in the income.</small>
+          </>
+        )}
+      </div>
     </div>
   );
 }

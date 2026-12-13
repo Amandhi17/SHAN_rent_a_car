@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatLKR } from '@/lib/pricing';
-import { Wallet, Receipt, Activity, Download, Car, Zap, Calendar, Tag } from '../Icons';
+import { Wallet, Receipt, Activity, Download, Car, Zap, Calendar, Tag, Clock } from '../Icons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -21,14 +21,14 @@ function build(income, expenses, mode, period) {
     : Array.from({ length: 12 }, (_, i) => `${period}-${String(i + 1).padStart(2, '0')}`);
   const at = Object.fromEntries(keys.map((k) => [k, { key: k, income: 0, expenses: 0, bookings: 0, items: 0 }]));
   const cut = (day) => (mode === 'daily' ? day : day.slice(0, 7));
-  for (const x of income) { const b = at[cut(x.day)]; if (b) { b.income += x.amount; b.bookings += 1; } }
+  for (const x of income) { const b = at[cut(x.day)]; if (b) { b.income += x.amount; b.bookings += x.amount > 0 ? 1 : 0; } }
   for (const x of expenses) { const b = at[cut(x.day)]; if (b) { b.expenses += x.amount; b.items += 1; } }
   const rows = keys.map((k) => ({ ...at[k], net: at[k].income - at[k].expenses }));
   const tot = rows.reduce((t, r) => ({ income: t.income + r.income, expenses: t.expenses + r.expenses, bookings: t.bookings + r.bookings, items: t.items + r.items }), { income: 0, expenses: 0, bookings: 0, items: 0 });
   return { rows, tot: { ...tot, net: tot.income - tot.expenses } };
 }
 
-export default function ReportsAdmin({ income, expenses, today }) {
+export default function ReportsAdmin({ income, expenses, today, toCollect = 0, toCollectCount = 0 }) {
   const [mode, setMode] = useState('daily');
   const [month, setMonth] = useState(today.slice(0, 7));
   const [year, setYear] = useState(today.slice(0, 4));
@@ -53,7 +53,8 @@ export default function ReportsAdmin({ income, expenses, today }) {
   }, [expenses, period]); // eslint-disable-line react-hooks/exhaustive-deps
   const byCar = useMemo(() => {
     const m = {};
-    for (const x of income) if (inPeriod(x.day) && x.amount > 0) m[x.car] = (m[x.car] || 0) + x.amount;
+    for (const x of income) if (inPeriod(x.day)) m[x.car] = (m[x.car] || 0) + x.amount;
+    for (const k of Object.keys(m)) if (m[k] <= 0) delete m[k];
     return Object.entries(m).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 6);
   }, [income, period]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -70,7 +71,7 @@ export default function ReportsAdmin({ income, expenses, today }) {
   const tableRows = cur.rows.filter((r) => !future(r.key) && (!hideEmpty || r.income || r.expenses));
 
   function exportCsv() {
-    const head = [mode === 'daily' ? 'Date' : 'Month', 'Bookings', 'Income (LKR)', 'Expenses (LKR)', 'Actual income (LKR)'];
+    const head = [mode === 'daily' ? 'Date' : 'Month', 'Payments', 'Income (LKR)', 'Expenses (LKR)', 'Actual income (LKR)'];
     const body = cur.rows.filter((r) => !future(r.key)).map((r) => [r.key, r.bookings, r.income, r.expenses, r.net]);
     const csv = [head, ...body, ['Total', tot.bookings, tot.income, tot.expenses, tot.net]].map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -115,14 +116,14 @@ export default function ReportsAdmin({ income, expenses, today }) {
             <span><i className="out" /> Expenses <b className="num">{formatLKR(tot.expenses)}</b></span>
           </div>
         </div>
-        <Kpi tone="in" icon={Wallet} label="Income" value={formatLKR(tot.income)} sub={`${tot.bookings} booking${tot.bookings === 1 ? '' : 's'}`} change={pct(tot.income, prev.income)} vs={vs} spark={cur.rows.filter((r) => !future(r.key)).map((r) => r.income)} />
+        <Kpi tone="in" icon={Wallet} label="Income" value={formatLKR(tot.income)} sub={`${tot.bookings} payment${tot.bookings === 1 ? '' : 's'}`} change={pct(tot.income, prev.income)} vs={vs} spark={cur.rows.filter((r) => !future(r.key)).map((r) => r.income)} />
         <Kpi tone="out" icon={Receipt} label="Expenses" value={formatLKR(tot.expenses)} sub={`${tot.items} expense${tot.items === 1 ? '' : 's'}`} change={pct(tot.expenses, prev.expenses)} vs={vs} upIsBad spark={cur.rows.filter((r) => !future(r.key)).map((r) => r.expenses)} />
       </div>
 
       <div className="rep-highs">
         <High icon={Zap} label={mode === 'daily' ? 'Best day' : 'Best month'} value={best ? rowName(best.key) : '—'} note={best ? `${formatLKR(best.income)} income` : 'No income yet'} />
         <High icon={Calendar} label={mode === 'daily' ? 'Average per day' : 'Average per month'} value={formatLKR(avg)} note={`income over ${passed} ${mode === 'daily' ? (passed === 1 ? 'day' : 'days') : (passed === 1 ? 'month' : 'months')}`} />
-        <High icon={Car} label="Top vehicle" value={byCar[0]?.label || '—'} note={byCar[0] ? formatLKR(byCar[0].value) : 'No income yet'} />
+        <High icon={Clock} label="Still to collect" value={formatLKR(toCollect)} note={toCollectCount ? `from ${toCollectCount} booking${toCollectCount === 1 ? '' : 's'} (all dates)` : 'Nothing due — all paid'} />
         <High icon={Tag} label="Biggest expense" value={byCat[0]?.label || '—'} note={byCat[0] ? formatLKR(byCat[0].value) : 'No expenses yet'} />
       </div>
 
@@ -166,12 +167,12 @@ export default function ReportsAdmin({ income, expenses, today }) {
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table rep-table">
-              <thead><tr><th>{mode === 'daily' ? 'Day' : 'Month'}</th><th className="r rep-bk">Bookings</th><th className="r">Income</th><th className="r">Expenses</th><th className="r">Actual income</th></tr></thead>
+              <thead><tr><th>{mode === 'daily' ? 'Day' : 'Month'}</th><th className="r rep-bk">Payments</th><th className="r">Income</th><th className="r">Expenses</th><th className="r">Actual income</th></tr></thead>
               <tbody>
                 {tableRows.map((r) => (
                   <tr key={r.key}>
                     <td className="cm"><b>{rowName(r.key)}</b></td>
-                    <td data-label="Bookings" className="r num rep-bk">{r.bookings || '—'}</td>
+                    <td data-label="Payments" className="r num rep-bk">{r.bookings || '—'}</td>
                     <td data-label="Income" className="r num">{r.income ? formatLKR(r.income) : '—'}</td>
                     <td data-label="Expenses" className="r num">{r.expenses ? formatLKR(r.expenses) : '—'}</td>
                     <td data-label="Actual income" className={`r num rep-net ${r.net < 0 ? 'neg' : r.net > 0 ? 'pos' : ''}`}>{money(r.net)}</td>
@@ -179,12 +180,12 @@ export default function ReportsAdmin({ income, expenses, today }) {
                 ))}
               </tbody>
               <tfoot>
-                <tr><td className="cm"><b>Total · {label}</b></td><td data-label="Bookings" className="r num rep-bk">{tot.bookings}</td><td data-label="Income" className="r num">{formatLKR(tot.income)}</td><td data-label="Expenses" className="r num">{formatLKR(tot.expenses)}</td><td data-label="Actual income" className={`r num rep-net ${tot.net < 0 ? 'neg' : 'pos'}`}>{money(tot.net)}</td></tr>
+                <tr><td className="cm"><b>Total · {label}</b></td><td data-label="Payments" className="r num rep-bk">{tot.bookings}</td><td data-label="Income" className="r num">{formatLKR(tot.income)}</td><td data-label="Expenses" className="r num">{formatLKR(tot.expenses)}</td><td data-label="Actual income" className={`r num rep-net ${tot.net < 0 ? 'neg' : 'pos'}`}>{money(tot.net)}</td></tr>
               </tfoot>
             </table>
           </div>
         )}
-        <p className="adm-foot-note">Income = money received from bookings (the advance, or the full amount with extra charges once the car is returned), counted on the pick-up date. Cancelled bookings are not counted.</p>
+        <p className="adm-foot-note">Income = money actually received from customers (advance and full payments, less refunds), counted on the day it was paid. Add payments with the Pay button on the Bookings page.</p>
       </section>
     </>
   );

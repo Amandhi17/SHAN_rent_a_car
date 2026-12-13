@@ -1,4 +1,7 @@
+import crypto from 'crypto';
 import { NextResponse } from 'next/server';
+import { paymentFields } from '@/lib/payments';
+import { todayLK } from '@/lib/availability';
 import { uniqueBookingRef } from '@/lib/bookingRef';
 import { isValidPhone, PHONE_RULE } from '@/lib/phone';
 import { isValidEmail, cleanEmail, EMAIL_RULE } from '@/lib/email';
@@ -14,6 +17,17 @@ const lkr = (n) => 'Rs. ' + Math.round(Number(n) || 0).toLocaleString('en-LK');
 // Admin only: add a booking taken by phone or at the office.
 // Same checks as the website booking (car free, price worked out here), but it can be
 // saved straight away as confirmed, and earlier dates are allowed for record keeping.
+// The payments a new phone booking starts with: the advance (if any), and for a rental that is
+// already over (completed), the rest paid on the return day.
+function startPayments(b, advance) {
+  const today = todayLK();
+  const at = new Date().toISOString();
+  const pays = [];
+  if (advance > 0) pays.push({ id: 'PAY-' + crypto.randomBytes(4).toString('hex').toUpperCase(), kind: b.status === 'completed' || advance >= b.total ? 'full' : 'advance', amount: advance, method: 'Cash', date: today, note: '', createdAt: at });
+  if (b.status === 'completed' && advance < b.total) pays.push({ id: 'PAY-' + crypto.randomBytes(4).toString('hex').toUpperCase(), kind: 'full', amount: b.total - advance, method: 'Cash', date: b.to < today ? b.to : today, note: '', createdAt: at });
+  return paymentFields(b, pays);
+}
+
 export async function POST(req) {
   if (!(await isLoggedIn())) return NextResponse.json({ error: 'Not allowed' }, { status: 401 });
   const body = await req.json().catch(() => null);
@@ -58,8 +72,7 @@ export async function POST(req) {
     to: body.to,
     days: q.days,
     total: q.total,
-    advance,
-    ...(advance ? { advanceAt: now } : {}),
+    ...startPayments({ total: q.total, status, to: body.to }, advance),
     name,
     phone,
     email: cleanEmail(body.email),
