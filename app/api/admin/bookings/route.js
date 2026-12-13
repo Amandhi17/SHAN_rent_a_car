@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { NextResponse } from 'next/server';
 import { paymentFields } from '@/lib/payments';
+import { getRates } from '@/lib/rates';
 import { todayLK } from '@/lib/availability';
 import { uniqueBookingRef } from '@/lib/bookingRef';
 import { isValidPhone, PHONE_RULE } from '@/lib/phone';
@@ -23,8 +24,9 @@ function startPayments(b, advance) {
   const today = todayLK();
   const at = new Date().toISOString();
   const pays = [];
-  if (advance > 0) pays.push({ id: 'PAY-' + crypto.randomBytes(4).toString('hex').toUpperCase(), kind: b.status === 'completed' || advance >= b.total ? 'full' : 'advance', amount: advance, method: 'Cash', date: today, note: '', createdAt: at });
-  if (b.status === 'completed' && advance < b.total) pays.push({ id: 'PAY-' + crypto.randomBytes(4).toString('hex').toUpperCase(), kind: 'full', amount: b.total - advance, method: 'Cash', date: b.to < today ? b.to : today, note: '', createdAt: at });
+  const grand = b.total + (b.extraCharges || 0);
+  if (advance > 0) pays.push({ id: 'PAY-' + crypto.randomBytes(4).toString('hex').toUpperCase(), kind: b.status === 'completed' || advance >= grand ? 'full' : 'advance', amount: advance, method: 'Cash', date: today, note: '', createdAt: at });
+  if (b.status === 'completed' && advance < grand) pays.push({ id: 'PAY-' + crypto.randomBytes(4).toString('hex').toUpperCase(), kind: 'full', amount: grand - advance, method: 'Cash', date: b.to < today ? b.to : today, note: '', createdAt: at });
   return paymentFields(b, pays);
 }
 
@@ -47,9 +49,19 @@ export async function POST(req) {
   if (q.days < 1) return NextResponse.json({ error: 'Return date must be after the pick-up date.' }, { status: 400 });
   if (q.days > 90) return NextResponse.json({ error: 'Bookings can be up to 90 days.' }, { status: 400 });
 
+  // "with driver": a driver charge for every day of the rental
+  const extraItems = [];
+  if (body.withDriver) {
+    const rate = Math.round(Number(body.driverRate) || 0) || (await getRates()).driverDaily;
+    if (rate < 1 || rate > 1000000) return NextResponse.json({ error: 'Please check the driver rate per day.' }, { status: 400 });
+    extraItems.push({ id: 'CHG-' + crypto.randomBytes(4).toString('hex').toUpperCase(), type: 'driver', label: 'Driver', qty: q.days, unit: 'day', rate, amount: q.days * rate, note: '', createdAt: new Date().toISOString() });
+  }
+  const extraCharges = extraItems.reduce((s, x) => s + x.amount, 0);
+  const grand = q.total + extraCharges;
+
   const advance = Math.round(Number(body.advance) || 0);
   if (advance < 0) return NextResponse.json({ error: 'Please enter a valid advance amount.' }, { status: 400 });
-  if (advance > q.total) return NextResponse.json({ error: `The advance can't be more than the total (${lkr(q.total)}).` }, { status: 400 });
+  if (advance > grand) return NextResponse.json({ error: `The advance can't be more than the total (${lkr(grand)}).` }, { status: 400 });
 
   const status = ['pending', 'confirmed', 'completed'].includes(body.status) ? body.status : 'confirmed';
   if (status !== 'completed') {
@@ -72,7 +84,9 @@ export async function POST(req) {
     to: body.to,
     days: q.days,
     total: q.total,
-    ...startPayments({ total: q.total, status, to: body.to }, advance),
+    extraItems,
+    extraCharges,
+    ...startPayments({ total: q.total, extraCharges, status, to: body.to }, advance),
     name,
     phone,
     email: cleanEmail(body.email),

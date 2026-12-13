@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import { formatLKR } from '@/lib/pricing';
 import { PAY_METHODS } from '@/lib/finance';
 import { chargesOf, paidOf, balanceOf } from '@/lib/payments';
+import { chargeItems, chargeDetail } from '@/lib/charges';
 import { sendTo } from './Invoices';
 import { Wallet, X, Plus } from '../Icons';
 
 // The "Pay" pop-up: add an advance or the full payment for a booking.
-export default function PayModal({ b, car, today, start = 'advance', title = 'Add payment', saveLabel = '', onClose, onDone }) {
+export default function PayModal({ b, today, start = 'advance', title = 'Add payment', saveLabel = '', onClose, onDone, onAddCharge }) {
   const charges = chargesOf(b);
   const paid = paidOf(b);
   const due = balanceOf(b);
@@ -16,10 +17,6 @@ export default function PayModal({ b, car, today, start = 'advance', title = 'Ad
   const [method, setMethod] = useState('Cash');
   const [date, setDate] = useState(today);
   const [note, setNote] = useState('');
-  const [extrasOpen, setExtrasOpen] = useState(false);
-  const [km, setKm] = useState('');
-  const [otherLabel, setOtherLabel] = useState('');
-  const [other, setOther] = useState('');
   const [invoice, setInvoice] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -30,10 +27,9 @@ export default function PayModal({ b, car, today, start = 'advance', title = 'Ad
     return () => window.removeEventListener('keydown', esc);
   }, [onClose]);
 
-  const rate = Number(car?.extraKm) || 0;
-  const extra = kind === 'full' ? Math.max(0, Math.round(Number(km) || 0)) * rate + Math.max(0, Math.round(Number(other) || 0)) : 0;
+  const items = chargeItems(b);
   const typed = Math.round(Number(amount) || 0);
-  const pay = kind === 'full' ? due + extra : typed;
+  const pay = kind === 'full' ? due : typed;
   const after = kind === 'full' ? 0 : Math.max(0, due - typed);
 
   async function save(e) {
@@ -46,7 +42,7 @@ export default function PayModal({ b, car, today, start = 'advance', title = 'Ad
     if (pay < 1) return setErr('Nothing to pay — this booking is fully paid.');
     const tab = invoice ? window.open('', '_blank') : null; // opened on the click so pop-up blockers allow it
     setBusy(true);
-    const res = await fetch('/api/admin/payments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, kind, amount: typed, method, date, note, extraKm: km, otherLabel, otherAmount: other, invoice }) }).catch(() => null);
+    const res = await fetch('/api/admin/payments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, kind, amount: typed, method, date, note, invoice }) }).catch(() => null);
     const data = res ? await res.json().catch(() => ({})) : {};
     setBusy(false);
     if (!res || !res.ok) { tab?.close(); return setErr(res?.status === 401 ? 'Your login has expired. Please log in again.' : data.error || 'Could not save the payment.'); }
@@ -67,7 +63,7 @@ export default function PayModal({ b, car, today, start = 'advance', title = 'Ad
         </div>
 
         <div className="pay-sum num">
-          <div><small>Total</small><b>{formatLKR(charges)}</b></div>
+          <div><small>Total{items.length ? ' (with extras)' : ''}</small><b>{formatLKR(charges)}</b></div>
           <div><small>Paid so far</small><b className="ok">{formatLKR(paid)}</b></div>
           <div className="due"><small>Balance due</small><b>{formatLKR(due)}</b></div>
         </div>
@@ -89,24 +85,12 @@ export default function PayModal({ b, car, today, start = 'advance', title = 'Ad
         ) : (
           <div className="pay-full">
             <div className="pay-full-row"><span>Amount to receive</span><b className="num">{formatLKR(pay)}</b></div>
-            {!extrasOpen ? (
-              <button type="button" className="pay-extra-btn" onClick={() => setExtrasOpen(true)}><Plus /> Add extra km or other charges</button>
-            ) : (
-              <div className="pay-extras">
-                <label className="exp-field"><span>Extra km driven <em>({formatLKR(rate)} / km)</em></span>
-                  <input className="input" inputMode="numeric" placeholder="0" value={km} onChange={(e) => setKm(e.target.value.replace(/[^0-9]/g, ''))} />
-                </label>
-                <div className="exp-two">
-                  <label className="exp-field"><span>Other charge <em>(optional)</em></span>
-                    <input className="input" maxLength={60} placeholder="e.g. Fuel top-up" value={otherLabel} onChange={(e) => setOtherLabel(e.target.value)} />
-                  </label>
-                  <label className="exp-field"><span>Amount (Rs.)</span>
-                    <input className="input" inputMode="numeric" placeholder="0" value={other} onChange={(e) => setOther(e.target.value.replace(/[^0-9]/g, ''))} />
-                  </label>
-                </div>
-                {extra > 0 && <p className="pay-after">Balance {formatLKR(due)} + extra charges {formatLKR(extra)}</p>}
-              </div>
-            )}
+            <ul className="pay-lines num">
+              <li><span>Rental · {b.days} {Number(b.days) === 1 ? 'day' : 'days'}</span><b>{formatLKR(b.total)}</b></li>
+              {items.map((x) => <li key={x.id}><span>{x.label}{x.unit ? <em> · {chargeDetail(x, formatLKR)}</em> : null}</span><b>{formatLKR(x.amount)}</b></li>)}
+              {paid > 0 && <li className="paid"><span>Paid before</span><b>− {formatLKR(paid)}</b></li>}
+            </ul>
+            {onAddCharge && <button type="button" className="pay-extra-btn" onClick={onAddCharge}><Plus /> Add extra charge (km, driver, late return…)</button>}
           </div>
         )}
 

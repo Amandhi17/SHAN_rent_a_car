@@ -103,3 +103,45 @@ export default function PricingAdmin({ cars: initialCars, canSave }) {
     </>
   );
 }
+
+// Usual rates for extra charges on bookings (the admin can still change them per booking).
+export function ChargeRates({ initial, canSave }) {
+  const [r, setR] = useState({ driverDaily: String(initial.driverDaily), lateHourly: String(initial.lateHourly) });
+  const [saved, setSaved] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState({ ok: '', err: '' });
+  const dirty = Number(r.driverDaily) !== saved.driverDaily || Number(r.lateHourly) !== saved.lateHourly;
+  const set = (k) => (e) => { setR((x) => ({ ...x, [k]: e.target.value.replace(/[^0-9]/g, '') })); setNote({ ok: '', err: '' }); };
+
+  async function save() {
+    setBusy(true);
+    const res = await fetch('/api/admin/rates', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ driverDaily: Number(r.driverDaily) || 0, lateHourly: Number(r.lateHourly) || 0 }) }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (!res || !res.ok) return setNote({ ok: '', err: res?.status === 401 ? 'Your login has expired. Please log in again.' : data.error || 'Could not save.' });
+    setSaved(data.rates);
+    setNote({ ok: '✓ Saved. New extra charges will use these rates.', err: '' });
+  }
+
+  return (
+    <div className="adm-card adm-panel rates-card">
+      <div className="adm-panel-head">
+        <div>
+          <h2>Extra charge rates</h2>
+          <p className="adm-muted">Used when you add a driver or late return charge to a booking. You can still change the rate for one booking. Extra km uses each car&apos;s rate above.</p>
+        </div>
+      </div>
+      <div className="rates-grid">
+        <label className="exp-field"><span>Driver · per day (Rs.)</span>
+          <input className="input num" inputMode="numeric" value={r.driverDaily} onChange={set('driverDaily')} disabled={!canSave} />
+        </label>
+        <label className="exp-field"><span>Late return · per hour (Rs.)</span>
+          <input className="input num" inputMode="numeric" value={r.lateHourly} onChange={set('lateHourly')} disabled={!canSave} />
+        </label>
+        <button type="button" className="btn btn-primary" disabled={!canSave || !dirty || busy} onClick={save}>{busy ? 'Saving…' : 'Save rates'}</button>
+      </div>
+      {note.ok && <p className="admin-ok" style={{ margin: '12px 0 0' }}>{note.ok}</p>}
+      {note.err && <p className="err" style={{ margin: '12px 0 0' }}>{note.err}</p>}
+    </div>
+  );
+}

@@ -8,6 +8,8 @@ import { phoneDigits, waTo, normalizePhone } from '@/lib/phone';
 import { confirmationMessage, returnMessage } from '@/lib/whatsapp';
 import { InvoicesPanel } from './Invoices';
 import PayModal from './PayModal';
+import ChargeModal from './ChargeModal';
+import { chargeItems, chargeDetail, extrasTotal, DEFAULT_RATES } from '@/lib/charges';
 import { chargesOf, paidOf, balanceOf, paymentsOf, signed, PAY_KINDS } from '@/lib/payments';
 import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
 import { Badge, Empty } from './ui';
@@ -35,7 +37,7 @@ const dayMonth = (iso) => (iso ? asDay(iso).toLocaleDateString('en-GB', { day: '
 const weekday = (iso) => (iso ? asDay(iso).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) : '');
 const isActive = (b) => b.status === 'pending' || b.status === 'confirmed';
 
-export default function BookingsAdmin({ initial, cars = [], today, startStatus = 'all', startQuery = '', prefill = null }) {
+export default function BookingsAdmin({ rates = DEFAULT_RATES, initial, cars = [], today, startStatus = 'all', startQuery = '', prefill = null }) {
   const router = useRouter();
   const [rows, setRows] = useState(initial);
   const [tab, setTab] = useState(TABS.some(([k]) => k === startStatus) ? startStatus : 'all');
@@ -45,6 +47,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
   const [view, setView] = useState('list');
   const [open, setOpen] = useState(startQuery ? initial.find((b) => b.id === startQuery)?.id : null);
   const [pay, setPay] = useState(null); // the Pay pop-up: { id, start, then }
+  const [charge, setCharge] = useState(null); // the Add extra charge pop-up: booking id
   const [ask, setAsk] = useState(null); // a question before Mark returned / Cancel: { id, type }
   const [adding, setAdding] = useState(!!prefill);
   const [busy, setBusy] = useState('');
@@ -138,6 +141,23 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
     const due = balanceOf(bk);
     setMsg({ ok: `${payment.kind === 'full' ? 'Full payment' : 'Advance'} of ${formatLKR(payment.amount)} added for ${bk.id}. ${due ? `Balance to pay: ${formatLKR(due)}.` : 'Fully paid ✓'}${inv ? ` Invoice ${inv.no} — WhatsApp opened, press Send.` : ''}`, err: '' });
     if (then === 'return') setStatus({ ...bk, status: 'confirmed' }, 'completed', { checked: true });
+  }
+
+  // after the Add extra charge pop-up saves
+  function charged(bk, c) {
+    patchRow(bk);
+    setCharge(null);
+    setMsg({ ok: `${c.label} ${formatLKR(c.amount)} added to ${bk.id}. New total ${formatLKR(chargesOf(bk))} · balance ${formatLKR(balanceOf(bk))}.`, err: '' });
+  }
+
+  // remove an extra charge added by mistake
+  async function removeCharge(b, c) {
+    if (!confirm(`Remove this charge from ${b.id}?\n\n${c.label} · ${formatLKR(c.amount)}`)) return;
+    const res = await fetch('/api/admin/charges', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: b.id, chargeId: c.id }) }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    if (!res || !res.ok) return setMsg({ ok: '', err: data.error || 'Could not remove the charge.' });
+    patchRow(data.booking);
+    setMsg({ ok: `${c.label} removed from ${b.id}. New total ${formatLKR(chargesOf(data.booking))}.`, err: '' });
   }
 
   // undo a payment added by mistake
@@ -288,7 +308,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
               <thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Rental period</th><th>Payment</th><th>Status</th><th className="r">Actions</th></tr></thead>
               <tbody>
                 {list.map((b) => (
-                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} waLink={waLinkFor(b, b.status)} carImg={carOf(b)?.image || ''} onPay={() => setPay({ id: b.id, start: paidOf(b) > 0 || b.status === 'completed' ? 'full' : 'advance' })} onUndo={undoPayment} onUpdated={patchRow} onMsg={setMsg} />
+                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} waLink={waLinkFor(b, b.status)} carImg={carOf(b)?.image || ''} onPay={() => setPay({ id: b.id, start: paidOf(b) > 0 || b.status === 'completed' ? 'full' : 'advance' })} onUndo={undoPayment} onUpdated={patchRow} onMsg={setMsg} onCharge={() => setCharge(b.id)} onRemoveCharge={removeCharge} />
                 ))}
               </tbody>
             </table>
@@ -297,18 +317,21 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
         {view === 'list' && list.length > 0 && <p className="adm-foot-note">Showing {list.length} of {rows.length} bookings · click a booking ref to see all details.</p>}
       </div>
 
-      {adding && <NewBooking cars={cars} today={today} initial={prefill} onClose={() => setAdding(false)} onDone={added} />}
+      {adding && <NewBooking cars={cars} rates={rates} today={today} initial={prefill} onClose={() => setAdding(false)} onDone={added} />}
       {pay && rows.find((x) => x.id === pay.id) && (
         <PayModal
           b={rows.find((x) => x.id === pay.id)}
-          car={carOf(rows.find((x) => x.id === pay.id))}
           today={today}
+          onAddCharge={() => setCharge(pay.id)}
           start={pay.start}
           title={pay.then === 'return' ? 'Take payment & mark returned' : 'Add payment'}
           saveLabel={pay.then === 'return' ? 'Save & mark returned' : ''}
           onClose={() => setPay(null)}
           onDone={(bk, payment, inv) => paid(bk, payment, inv, pay.then)}
         />
+      )}
+      {charge && rows.find((x) => x.id === charge) && (
+        <ChargeModal b={rows.find((x) => x.id === charge)} car={carOf(rows.find((x) => x.id === charge))} rates={rates} onClose={() => setCharge(null)} onDone={charged} />
       )}
       {ask && rows.find((x) => x.id === ask.id) && (
         <AskModal
@@ -324,7 +347,7 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
   );
 }
 
-function BookingRow({ b, today, open, onToggle, actions, waLink = '', carImg = '', onPay, onUndo, onUpdated, onMsg }) {
+function BookingRow({ b, today, open, onToggle, actions, waLink = '', carImg = '', onPay, onUndo, onUpdated, onMsg, onCharge, onRemoveCharge }) {
   const soon = isActive(b) && (b.from === today ? 'Pick-up today' : b.to === today ? 'Return today' : b.from === addDays(today, 1) ? 'Pick-up tomorrow' : '');
   const total = chargesOf(b);
   const paid = Math.max(0, paidOf(b));
@@ -361,6 +384,7 @@ function BookingRow({ b, today, open, onToggle, actions, waLink = '', carImg = '
         </td>
         <td data-label="Payment" className="num">
           <b className="adm-amt">{formatLKR(total)}</b>
+          {extrasTotal(chargeItems(b)) > 0 && <small className="adm-extras">incl. {formatLKR(extrasTotal(chargeItems(b)))} extras</small>}
           {b.status === 'cancelled' ? (paid > 0 && <div className="adm-paid"><small>Kept {formatLKR(paid)}</small></div>) : (
             <div className="adm-paid">
               <span className="adm-bar" aria-hidden="true"><i style={{ width: `${total ? Math.round((paid / total) * 100) : 0}%` }} /></span>
@@ -389,7 +413,7 @@ function BookingRow({ b, today, open, onToggle, actions, waLink = '', carImg = '
               <div><small>Requested</small>{b.when}</div>
               <div className="wide"><small>Notes</small>{b.notes || '—'}</div>
             </div>
-            <PaymentsBox b={b} onPay={onPay} onUndo={onUndo} onUpdated={onUpdated} onMsg={onMsg} />
+            <PaymentsBox b={b} onPay={onPay} onUndo={onUndo} onUpdated={onUpdated} onMsg={onMsg} onCharge={onCharge} onRemoveCharge={onRemoveCharge} />
             {waLink && (
               <div className="adm-wa-confirm">
                 <span>{b.status === 'completed' ? 'Send the customer a thank-you message on WhatsApp (rental summary, feedback and book again).' : 'Send the customer the booking confirmation on WhatsApp (dates, total, advance and balance).'}</span>
@@ -470,13 +494,15 @@ function Timeline({ cars, rows, today, onPick }) {
 }
 
 // "New booking" window for phone / walk-in bookings
-function NewBooking({ cars, today, initial, onClose, onDone }) {
+function NewBooking({ cars, rates = DEFAULT_RATES, today, initial, onClose, onDone }) {
   const usable = cars.filter((c) => !c.hidden);
-  const [f, setF] = useState({ car: usable[0]?.slug || '', from: addDays(today, 1), to: addDays(today, 4), name: '', phone: '', email: '', notes: '', status: 'confirmed', advance: '', ...(initial || {}) });
+  const [f, setF] = useState({ car: usable[0]?.slug || '', from: addDays(today, 1), to: addDays(today, 4), name: '', phone: '', email: '', notes: '', status: 'confirmed', advance: '', withDriver: false, driverRate: String(rates.driverDaily || ''), ...(initial || {}) });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const car = cars.find((c) => c.slug === f.car);
   const q = car ? quote(car, f.from, f.to) : null;
+  const driver = f.withDriver && q && q.days > 0 ? q.days * (Math.round(Number(f.driverRate)) || 0) : 0;
+  const grand = q ? q.total + driver : 0;
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: k === 'phone' ? phoneDigits(e.target.value) : e.target.value }));
 
   useEffect(() => {
@@ -488,7 +514,8 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
   async function submit(e) {
     e.preventDefault();
     if (!isValidEmail(f.email)) return setErr(EMAIL_RULE);
-    if (q && Number(f.advance) > q.total) return setErr(`The advance can't be more than the total (${formatLKR(q.total)}).`);
+    if (f.withDriver && !(Number(f.driverRate) > 0)) return setErr('Please enter the driver rate per day.');
+    if (q && Number(f.advance) > grand) return setErr(`The advance can't be more than the total (${formatLKR(grand)}).`);
     setBusy(true);
     setErr('');
     const res = await fetch('/api/admin/bookings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f) }).catch(() => null);
@@ -528,9 +555,20 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
             {q && (
               <div className="adm-newb-total">
                 <div><span>{q.days > 0 ? `${q.days} ${q.days === 1 ? 'day' : 'days'} × ${formatLKR(car.daily)}` : 'Choose valid dates'}</span><span>{formatLKR(q.base)}</span></div>
-                <div className="tot"><span>Total</span><span>{formatLKR(q.total)}</span></div>
+                {driver > 0 && <div><span>Driver · {q.days} {q.days === 1 ? 'day' : 'days'} × {formatLKR(Number(f.driverRate))}</span><span>{formatLKR(driver)}</span></div>}
+                <div className="tot"><span>Total</span><span>{formatLKR(grand)}</span></div>
                 {Number(f.advance) > 0 && <div><span>Advance paid</span><span>− {formatLKR(Number(f.advance))}</span></div>}
-                {Number(f.advance) > 0 && <div className="bal"><span>Balance to pay</span><span>{formatLKR(Math.max(0, q.total - Number(f.advance)))}</span></div>}
+                {Number(f.advance) > 0 && <div className="bal"><span>Balance to pay</span><span>{formatLKR(Math.max(0, grand - Number(f.advance)))}</span></div>}
+              </div>
+            )}
+            <label className={`nb-driver${f.withDriver ? ' on' : ''}`}>
+              <input type="checkbox" checked={f.withDriver} onChange={(e) => setF((x) => ({ ...x, withDriver: e.target.checked }))} />
+              <span><b>With driver</b><small>Adds a driver charge for each day</small></span>
+            </label>
+            {f.withDriver && (
+              <div className="nb-driver-rate">
+                <label className="lbl">Driver rate per day (Rs.)</label>
+                <input className="input" inputMode="numeric" value={f.driverRate} onChange={(e) => setF((x) => ({ ...x, driverRate: e.target.value.replace(/[^0-9]/g, '') }))} />
               </div>
             )}
             <label className="lbl" style={{ marginTop: 14 }}>Advance paid (Rs.) <span className="note">optional</span></label>
@@ -549,8 +587,9 @@ function NewBooking({ cars, today, initial, onClose, onDone }) {
 }
 
 // Payments in the booking details: what was paid, when, and the balance; undo a mistake.
-function PaymentsBox({ b, onPay, onUndo, onUpdated, onMsg }) {
+function PaymentsBox({ b, onPay, onUndo, onUpdated, onMsg, onCharge, onRemoveCharge }) {
   const pays = paymentsOf(b);
+  const items = chargeItems(b);
   const total = chargesOf(b);
   const paid = paidOf(b);
   const due = balanceOf(b);
@@ -566,6 +605,24 @@ function PaymentsBox({ b, onPay, onUndo, onUpdated, onMsg }) {
         </div>
         {b.status !== 'cancelled' && due > 0 && <button type="button" className="adm-act-btn pay" onClick={onPay}><Wallet /> Pay</button>}
       </div>
+      <div className="chg-box">
+        <div className="chg-box-head">
+          <h5>Charges</h5>
+          {b.status !== 'cancelled' && <button type="button" className="chg-add" onClick={onCharge}><Plus /> Add extra charge</button>}
+        </div>
+        <ul className="chg-list num">
+          <li><span className="chg-name">Car rental <em>· {b.days} {Number(b.days) === 1 ? 'day' : 'days'}</em></span><b>{formatLKR(b.total)}</b><span /></li>
+          {items.map((x) => (
+            <li key={x.id}>
+              <span className="chg-name">{x.label}{x.unit ? <em> · {chargeDetail(x, formatLKR)}</em> : null}{x.note ? <em> · {x.note}</em> : null}</span>
+              <b>{formatLKR(x.amount)}</b>
+              <button type="button" className="adm-act-icon" title="Remove this charge" aria-label="Remove this charge" onClick={() => onRemoveCharge(b, x)}><X /></button>
+            </li>
+          ))}
+          <li className="tot"><span className="chg-name">Total</span><b>{formatLKR(total)}</b><span /></li>
+        </ul>
+      </div>
+      <h5 className="pay-h5">Payments</h5>
       {pays.length === 0 ? (
         <p className="adm-muted pay-none">No payments yet. Press <b>Pay</b> when the customer pays an advance or the full amount.</p>
       ) : (

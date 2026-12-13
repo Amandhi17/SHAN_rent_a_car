@@ -3,7 +3,6 @@ import crypto from 'crypto';
 import { isLoggedIn } from '@/lib/auth';
 import { list, update } from '@/lib/store';
 import { todayLK } from '@/lib/admin';
-import { getCars } from '@/lib/carsRepo';
 import { makeInvoice } from '@/lib/invoices';
 import { chargesOf, paidOf, paymentsOf, paymentFields } from '@/lib/payments';
 import { PAY_METHODS } from '@/lib/finance';
@@ -19,8 +18,8 @@ async function findBooking(id) {
   return (await list('bookings')).find((x) => x.id === String(id || '')) || null;
 }
 
-// Add a payment: { id, kind: 'advance' | 'full' | 'refund', amount, method, date, note,
-//                  extraKm, otherLabel, otherAmount (full only), invoice: true/false }
+// Add a payment: { id, kind: 'advance' | 'full' | 'refund', amount, method, date, note, invoice: true/false }
+// (extra charges are added first with /api/admin/charges)
 export async function POST(req) {
   if (!(await isLoggedIn())) return fail('Your login has expired. Please log in again.', 401);
   const body = await req.json().catch(() => ({}));
@@ -37,28 +36,6 @@ export async function POST(req) {
 
   const patch = {};
   let booking = b;
-  // extra km / other charges are added with the full payment
-  if (kind === 'full') {
-    const km = Math.max(0, Math.round(Number(body.extraKm) || 0));
-    const other = Math.max(0, Math.round(Number(body.otherAmount) || 0));
-    if (km > 100000 || other > 10000000) return fail('Please check the extra charges.');
-    if (km || other) {
-      const car = (await getCars({ includeHidden: true }).catch(() => [])).find((c) => c.slug === b.car);
-      const rate = Math.max(0, Math.round(Number(car?.extraKm) || 0));
-      // older bookings may have extra charges without the breakdown
-      const prev = b.charges || (Number(b.extraCharges) > 0 ? { otherLabel: 'Extra charges', otherAmount: Number(b.extraCharges) } : {});
-      const charges = {
-        extraKm: (Number(prev.extraKm) || 0) + km,
-        extraKmRate: rate || Number(prev.extraKmRate) || 0,
-        otherLabel: other ? String(body.otherLabel || '').trim().slice(0, 60) || 'Other charges' : prev.otherLabel || '',
-        otherAmount: (Number(prev.otherAmount) || 0) + other,
-      };
-      patch.charges = charges;
-      patch.extraCharges = charges.extraKm * charges.extraKmRate + charges.otherAmount;
-      booking = { ...b, ...patch };
-    }
-  }
-
   const paid = paidOf(booking);
   const due = Math.max(0, chargesOf(booking) - paid);
   let amount = Math.round(Number(String(body.amount ?? '').replace(/[,\s]/g, '')) || 0);
