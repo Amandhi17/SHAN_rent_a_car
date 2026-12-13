@@ -41,7 +41,7 @@ export default function Header() {
       <div className="topbar">
         <div className="wrap">
           <span className="tb-item"><Pin /> Self-drive &amp; with-driver car hire in Kurunegala</span>
-          <a className="tb-item tb-phone" href={`tel:+${site.phoneIntl}`}><Phone /> <span className="hide-xs">Call or WhatsApp</span> <b>{site.phone}</b></a>
+          <a className="tb-item tb-phone" href={`tel:+${site.phoneIntl}`}><Phone /> <span className="hide-xs">Call us</span> <b>{site.phone}</b></a>
         </div>
       </div>
       <header className="header">

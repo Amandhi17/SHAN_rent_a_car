@@ -40,7 +40,7 @@ export default async function Home() {
             <p className="lead">Fair prices, a clean and well-maintained fleet, and the option of self-drive or with a driver. Book your car easily and enjoy a smooth, comfortable journey in and around Kurunegala.</p>
             <div className="hero-actions">
               <Link href="/fleet" className="btn btn-primary btn-lg">See all cars <Arrow /></Link>
-              <a href={`https://wa.me/${site.phoneIntl}`} className="btn btn-outline btn-lg" target="_blank" rel="noreferrer"><WhatsApp size={20} /> Ask on WhatsApp</a>
+              <a href={`https://wa.me/${site.whatsappIntl}`} className="btn btn-outline btn-lg" target="_blank" rel="noreferrer"><WhatsApp size={20} /> Ask on WhatsApp</a>
             </div>
           </div>
         </div>

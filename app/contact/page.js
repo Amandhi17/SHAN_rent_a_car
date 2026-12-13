@@ -10,7 +10,7 @@ export const revalidate = 3600; // business details for Google, refreshed hourly
 
 export const metadata = {
   title: 'Contact Us – Car Rental Kurunegala',
-  description: `Call or WhatsApp ${site.phone}, or visit ${site.fullName} on the Kurunegala – Trincomalee Hwy, Kurunegala.${site.hours ? ` ${site.hours}.` : ''}`,
+  description: `Call ${site.phone}, WhatsApp ${site.whatsapp}, or visit ${site.fullName} on the Kurunegala – Trincomalee Hwy, Kurunegala.${site.hours ? ` ${site.hours}.` : ''}`,
   alternates: { canonical: '/contact' },
   openGraph: { title: `Contact ${site.fullName}`, url: '/contact', images: [ogImage] },
 };
@@ -20,7 +20,8 @@ const mapsLink = site.mapUrl;
 export default async function ContactPage() {
   const cars = await getCars().catch(() => []);
   const rows = [
-    { icon: <Phone />, label: 'Call or WhatsApp', value: site.phone, href: `tel:+${site.phoneIntl}`, big: true },
+    { icon: <Phone />, label: 'Call us', value: site.phone, href: `tel:+${site.phoneIntl}`, big: true },
+    { icon: <WhatsApp size={20} />, label: 'WhatsApp', value: site.whatsapp, href: `https://wa.me/${site.whatsappIntl}`, external: true, big: true },
     { icon: <Mail />, label: 'Email', value: site.email, href: `mailto:${site.email}` },
     { icon: <Pin />, label: 'Our office', value: site.address, href: mapsLink, external: true },
     site.hours && { icon: <Clock />, label: 'Opening hours', value: site.hours },
@@ -74,7 +75,7 @@ export default async function ContactPage() {
             <a className="ct-full" href={mapsLink} target="_blank" rel="noreferrer" aria-label="Open the map in Google Maps"><Expand /></a>
           </div>
           <div className="ct-actions">
-            <a className="ct-btn solid" href={`https://wa.me/${site.phoneIntl}`} target="_blank" rel="noreferrer"><WhatsApp size={18} /> Chat on WhatsApp</a>
+            <a className="ct-btn solid" href={`https://wa.me/${site.whatsappIntl}`} target="_blank" rel="noreferrer"><WhatsApp size={18} /> Chat on WhatsApp</a>
             <a className="ct-btn" href={`tel:+${site.phoneIntl}`}><Phone /> Call now</a>
             <a className="ct-btn" href={mapsLink} target="_blank" rel="noreferrer"><Pin /> Open in Google Maps</a>
           </div>

@@ -9,7 +9,7 @@ import './d2.css';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Design preview 2', robots: { index: false } };
 
-const wa = (text) => `https://wa.me/${site.phoneIntl}?text=${encodeURIComponent(text)}`;
+const wa = (text) => `https://wa.me/${site.whatsappIntl}?text=${encodeURIComponent(text)}`;
 
 export default async function DesignTwo() {
   const cars = await getCars();

@@ -30,7 +30,7 @@ export default async function Footer() {
     [site.social.facebook, 'Facebook', Facebook],
     [site.social.instagram, 'Instagram', Instagram],
     [site.social.tiktok, 'TikTok', TikTok],
-    [waTo(site.phoneIntl, 'Hello Shan Rent a Car'), 'WhatsApp', () => <WhatsApp size={20} />],
+    [waTo(site.whatsappIntl, 'Hello Shan Rent a Car'), 'WhatsApp', () => <WhatsApp size={20} />],
   ];
 
   return (
@@ -74,6 +74,7 @@ export default async function Footer() {
             <ul className="ft-contact">
               <li><Pin /><a href={maps} target="_blank" rel="noreferrer">{site.address}</a></li>
               <li><Phone /><a href={`tel:+${site.phoneIntl}`} className="ft-tel num">{site.phone}</a></li>
+              <li><WhatsApp size={16} /><a href={`https://wa.me/${site.whatsappIntl}`} target="_blank" rel="noreferrer" className="num">{site.whatsapp} <small>(WhatsApp)</small></a></li>
               <li><Mail /><a href={`mailto:${site.email}`}>{site.email}</a></li>
               {site.hours && <li><Clock /><span>{site.hours}</span></li>}
             </ul>
@@ -95,7 +96,7 @@ export default async function Footer() {
           <span>Prices in Sri Lankan Rupees (LKR)</span>
         </div>
       </footer>
-      <a className="wa-float" href={`https://wa.me/${site.phoneIntl}`} target="_blank" rel="noreferrer" aria-label="WhatsApp us"><WhatsApp size={28} /></a>
+      <a className="wa-float" href={`https://wa.me/${site.whatsappIntl}`} target="_blank" rel="noreferrer" aria-label="WhatsApp us"><WhatsApp size={28} /></a>
     </>
   );
 }

@@ -75,7 +75,7 @@ export default async function SettingsPage() {
         </div>
         <div className="adm-prof-actions">
           <a className="adm-pbtn" href={`tel:+${site.phoneIntl}`}><Phone /><span>Call</span></a>
-          <a className="adm-pbtn wa" href={waTo(site.phoneIntl, 'Hello')} target="_blank" rel="noreferrer"><WhatsApp /><span>WhatsApp</span></a>
+          <a className="adm-pbtn wa" href={waTo(site.whatsappIntl, 'Hello')} target="_blank" rel="noreferrer"><WhatsApp /><span>WhatsApp</span></a>
           <a className="adm-pbtn" href={`mailto:${site.email}`}><Mail /><span>Email</span></a>
           <a className="adm-pbtn" href={maps} target="_blank" rel="noreferrer"><Pin /><span>Map</span></a>
         </div>
@@ -86,7 +86,8 @@ export default async function SettingsPage() {
           <Card title="Business details" icon={Cog}>
             <ul className="adm-kv adm-kv-copy">
               <li><span>Name</span><b>{site.fullName}</b></li>
-              <li><span>Phone / WhatsApp</span><b>{site.phone}<CopyText text={site.phone} label="Copy phone" /></b></li>
+              <li><span>Phone</span><b>{site.phone}<CopyText text={site.phone} label="Copy phone" /></b></li>
+              <li><span>WhatsApp</span><b>{site.whatsapp}<CopyText text={site.whatsapp} label="Copy WhatsApp number" /></b></li>
               <li><span>Email</span><b>{site.email}<CopyText text={site.email} label="Copy email" /></b></li>
               <li><span>Address</span><b>{site.address}<CopyText text={site.address} label="Copy address" /></b></li>
               {site.hours && <li><span>Opening hours</span><b>{site.hours}</b></li>}
