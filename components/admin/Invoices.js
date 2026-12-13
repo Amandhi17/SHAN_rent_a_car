@@ -79,7 +79,7 @@ export function InvoiceModal({ b, type, car, onClose, onCreated }) {
 
         {made ? (
           <div className="adm-inv-done">
-            <p className="adm-inv-ok"><Check /> Invoice <b>{made.no}</b> {existing === made ? 'is ready' : 'created'}{existing === made ? '' : ' and WhatsApp opened — press Send'}.</p>
+            <p className="adm-inv-ok"><Check /><span>Invoice <b>{made.no}</b> {existing === made ? 'is ready' : 'created'}{existing === made ? '' : ' and WhatsApp opened — press Send'}.</span></p>
             <dl className="adm-inv-sum num">
               <div><dt>{made.type === 'final' ? 'Amount received' : 'Advance received'}</dt><dd>{formatLKR(made.received)}</dd></div>
               <div><dt>Balance</dt><dd>{made.balance ? formatLKR(made.balance) : 'Paid in full'}</dd></div>

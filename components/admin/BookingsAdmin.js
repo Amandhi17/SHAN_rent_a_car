@@ -1,16 +1,17 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { formatLKR, quote } from '@/lib/pricing';
 import { niceDate } from '@/lib/format';
-import { phoneDigits, waTo } from '@/lib/phone';
+import { phoneDigits, waTo, normalizePhone } from '@/lib/phone';
 import { confirmationMessage, returnMessage } from '@/lib/whatsapp';
 import { InvoiceCell, InvoiceModal } from './Invoices';
 import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
 import { Badge, Empty } from './ui';
 import ExportMenu from './ExportMenu';
 import { exportPdf } from './pdfExport';
-import { Search, Phone, Chevron, Plus, List, Calendar, Clock, CheckCircle, Car, Wallet, X, WhatsApp } from '../Icons';
+import { Search, Phone, Chevron, Plus, List, Calendar, Clock, CheckCircle, Car, Wallet, X, WhatsApp, Arrow, Check } from '../Icons';
 
 const TABS = [['all', 'All'], ['pending', 'Pending'], ['confirmed', 'Confirmed'], ['completed', 'Completed'], ['cancelled', 'Cancelled']];
 const PERIODS = [['all', 'Any date'], ['today', 'Today'], ['week', 'Next 7 days'], ['upcoming', 'Upcoming'], ['month', 'This month'], ['past', 'Past']];
@@ -20,6 +21,16 @@ const addDays = (day, n) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
+const initials = (name) => (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+// same colour for a customer as on the Customers page
+function tone(key) {
+  let h = 0;
+  for (const ch of String(key)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${h} 50% 45%)`;
+}
+const asDay = (iso) => new Date(String(iso).slice(0, 10) + 'T00:00:00Z');
+const dayMonth = (iso) => (iso ? asDay(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—');
+const weekday = (iso) => (iso ? asDay(iso).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' }) : '');
 const isActive = (b) => b.status === 'pending' || b.status === 'confirmed';
 const advanceOf = (b) => Math.max(0, Number(b.advance) || 0);
 // money received: full total once the car is returned, otherwise the advance
@@ -170,12 +181,15 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
   }
 
   const actions = (b) => {
-    const btn = (status, label, cls = 'btn-ghost') => (
-      <button key={status} className={`btn btn-sm ${cls}`} disabled={!!busy} onClick={() => setStatus(b, status)}>{busy === b.id + status ? '…' : label}</button>
+    const btn = (status, label, cls, Icon) => (
+      <button key={status} className={`adm-act-btn ${cls}`} disabled={!!busy} onClick={() => setStatus(b, status)}>{busy === b.id + status ? '…' : <><Icon /> {label}</>}</button>
     );
-    if (b.status === 'pending') return [btn('confirmed', 'Confirm', 'btn-ok'), btn('cancelled', 'Cancel', 'btn-ghost danger')];
-    if (b.status === 'confirmed') return [btn('completed', 'Mark returned'), btn('cancelled', 'Cancel', 'btn-ghost danger')];
-    if (b.status === 'cancelled') return [btn('pending', 'Restore')];
+    const cancel = (
+      <button key="cancel" className="adm-act-icon" disabled={!!busy} onClick={() => setStatus(b, 'cancelled')} title="Cancel booking" aria-label={`Cancel booking ${b.id}`}><X /></button>
+    );
+    if (b.status === 'pending') return [btn('confirmed', 'Confirm', 'ok', Check), cancel];
+    if (b.status === 'confirmed') return [btn('completed', 'Mark returned', 'dark', Car), cancel];
+    if (b.status === 'cancelled') return [btn('pending', 'Restore', 'ghost', Clock)];
     return [];
   };
 
@@ -235,10 +249,10 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
         ) : (
           <div className="adm-table-wrap">
             <table className="adm-table adm-bookings adm-cards">
-              <thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Dates</th><th>Total</th><th>Status</th><th>Invoice</th><th className="r">Actions</th></tr></thead>
+              <thead><tr><th>Booking</th><th>Customer</th><th>Vehicle</th><th>Rental period</th><th>Payment</th><th>Status</th><th>Invoice</th><th className="r">Actions</th></tr></thead>
               <tbody>
                 {list.map((b) => (
-                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} onAdvance={saveAdvance} waLink={waLinkFor(b, b.status)} onInvoice={(bk, type) => setInvoice({ id: bk.id, type })} />
+                  <BookingRow key={b.id} b={b} today={today} open={open === b.id} onToggle={() => setOpen(open === b.id ? null : b.id)} actions={actions(b)} onAdvance={saveAdvance} waLink={waLinkFor(b, b.status)} onInvoice={(bk, type) => setInvoice({ id: bk.id, type })} carImg={carOf(b)?.image || ''} />
                 ))}
               </tbody>
             </table>
@@ -261,33 +275,55 @@ export default function BookingsAdmin({ initial, cars = [], today, startStatus =
   );
 }
 
-function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '', onInvoice }) {
+function BookingRow({ b, today, open, onToggle, actions, onAdvance, waLink = '', onInvoice, carImg = '' }) {
   const soon = isActive(b) && (b.from === today ? 'Pick-up today' : b.to === today ? 'Return today' : b.from === addDays(today, 1) ? 'Pick-up tomorrow' : '');
+  const total = Number(b.total) || 0;
+  const paid = b.status === 'completed' || b.paidInFull ? total : Math.min(total, advanceOf(b));
+  const due = Math.max(0, total - paid);
   return (
     <>
-      <tr className={open ? 'is-open' : ''}>
+      <tr className={`adm-brow s-${b.status}${open ? ' is-open' : ''}`}>
         <td className="cm">
-          <button className="adm-ref" onClick={onToggle} aria-expanded={open}><Chevron /> <b>{b.id}</b></button>
-          <small className="adm-sub">{b.when}{b.source === 'admin' ? ' · added by admin' : ''}</small>
+          <button className="adm-ref" onClick={onToggle} aria-expanded={open} title="Show details"><Chevron /> <b>{b.id}</b></button>
+          <small className="adm-sub adm-when">{b.when}{b.source === 'admin' && <span className="adm-src">Added by admin</span>}</small>
         </td>
         <td data-label="Customer">
-          <b>{b.name}</b>
-          <small className="adm-sub">{b.phone}</small>
+          <div className="adm-who">
+            <span className="adm-ava" style={{ background: tone(normalizePhone(b.phone)) }} aria-hidden="true">{initials(b.name)}</span>
+            <span className="adm-who-t">
+              <b title={b.name}>{b.name}</b>
+              <a className="adm-sub" href={`tel:${b.phone}`}>{b.phone}</a>
+            </span>
+          </div>
         </td>
-        <td data-label="Vehicle">{b.carName}<small className="adm-sub">{b.location}</small></td>
-        <td data-label="Dates">
-          {niceDate(b.from)} → {niceDate(b.to)}
-          <small className="adm-sub">{b.days} {b.days === 1 ? 'day' : 'days'}{soon && <span className="adm-soon">{soon}</span>}</small>
+        <td data-label="Vehicle">
+          <div className="adm-car">
+            {carImg ? <Image src={carImg} alt="" width={100} height={68} sizes="50px" /> : <span className="adm-car-ph"><Car /></span>}
+            <span className="adm-who-t">
+              <b title={b.carName}>{b.carName}</b>
+              {b.location && <small className="adm-sub" title={b.location}>{b.location}</small>}
+            </span>
+          </div>
         </td>
-        <td data-label="Total" className="adm-price num">
-          {formatLKR(b.total)}
-          {(advanceOf(b) > 0 || b.status === 'completed') && (balanceOf(b) > 0
-            ? <small className="adm-pay"><span>Advance {formatLKR(advanceOf(b))}</span><b>Balance {formatLKR(balanceOf(b))}</b></small>
-            : <small className="adm-pay"><b className="ok">Fully paid</b></small>)}
+        <td data-label="Rental period">
+          <div className="adm-period"><b>{dayMonth(b.from)}</b><Arrow /><b>{dayMonth(b.to)}</b></div>
+          <small className="adm-sub">{weekday(b.from)} – {weekday(b.to)} · {b.days} {b.days === 1 ? 'day' : 'days'}</small>
+          {soon && <span className={`adm-soon${b.from === today ? ' now' : ''}`}>{soon}</span>}
+        </td>
+        <td data-label="Payment" className="num">
+          <b className="adm-amt">{formatLKR(total)}</b>
+          {b.status !== 'cancelled' && (
+            <div className="adm-paid">
+              <span className="adm-bar" aria-hidden="true"><i style={{ width: `${total ? Math.round((paid / total) * 100) : 0}%` }} /></span>
+              {due === 0 && paid > 0 ? <small className="ok">Fully paid</small>
+                : paid > 0 ? <small className="due"><b>{formatLKR(due)}</b> due</small>
+                : <small>Not paid yet</small>}
+            </div>
+          )}
         </td>
         <td data-label="Status"><Badge status={b.status} /></td>
         <td data-label="Invoice"><InvoiceCell b={b} onOpen={onInvoice} /></td>
-        <td className={`r ca ${actions.length ? "" : "empty"}`}>
+        <td className={`r ca ${actions.length ? '' : 'empty'}`}>
           <div className="adm-actions">
             {actions}
           </div>
