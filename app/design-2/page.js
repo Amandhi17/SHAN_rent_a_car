@@ -171,7 +171,7 @@ export default async function DesignTwo() {
               </div>
             </div>
             <div className="d2-map">
-              <iframe title="Map" loading="lazy" src={`https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=15&output=embed`} />
+              <iframe title="Map" loading="lazy" src={`https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=16&output=embed`} />
             </div>
           </div>
         </div>

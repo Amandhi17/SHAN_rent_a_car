@@ -15,7 +15,7 @@ export const metadata = {
   openGraph: { title: `Contact ${site.fullName}`, url: '/contact', images: [ogImage] },
 };
 
-const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapQuery)}`;
+const mapsLink = site.mapUrl;
 
 export default async function ContactPage() {
   const cars = await getCars().catch(() => []);
@@ -69,7 +69,7 @@ export default async function ContactPage() {
 
         <section className="ct-card ct-mapcard">
           <div className="ct-map">
-            <iframe title={`Map: ${site.fullName}`} loading="lazy" src={`https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=15&output=embed`} />
+            <iframe title={`Map: ${site.fullName}`} loading="lazy" src={`https://maps.google.com/maps?q=${encodeURIComponent(site.mapQuery)}&z=16&output=embed`} />
             <span className="ct-pin" aria-hidden="true"><Car /> <span><b>{site.fullName}</b>Kurunegala</span></span>
             <a className="ct-full" href={mapsLink} target="_blank" rel="noreferrer" aria-label="Open the map in Google Maps"><Expand /></a>
           </div>

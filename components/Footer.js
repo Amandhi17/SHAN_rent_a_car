@@ -25,7 +25,7 @@ const quick = [
 
 export default async function Footer() {
   const cars = await getCars();
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapQuery)}`;
+  const maps = site.mapUrl;
   const socials = [
     [site.social.facebook, 'Facebook', Facebook],
     [site.social.instagram, 'Instagram', Instagram],

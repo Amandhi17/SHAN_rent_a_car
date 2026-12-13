@@ -48,7 +48,7 @@ export default async function SettingsPage() {
   const hrs = openingHours(site.hours);
   const openNow = hrs ? hour >= hrs.open && hour < hrs.close : null;
   const fmtTime = (d) => new Date(d + LK).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
-  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(site.mapQuery)}`;
+  const maps = site.mapUrl;
 
   return (
     <>
