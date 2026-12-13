@@ -63,7 +63,9 @@ const clean = (v) => String(v ?? '').replace(/[–—]/g, '-').replace(/[‘’]
  *   totals: ['', 'Total', …],   // optional last row in bold
  * })
  */
-export async function exportPdf({ title, filename, subtitle = '', summary = [], columns, rows, status, totals, orientation = 'landscape' }) {
+// sections: more tables after the main one: [{ title, columns, rows, totals }]
+// signCol: column whose money is shown green (plus) or red (minus)
+export async function exportPdf({ title, filename, subtitle = '', summary = [], columns, rows, status, totals, orientation = 'landscape', sections = [], signCol = -1, note = '' }) {
   const [JsPDF, logo] = await Promise.all([loadLib(), loadLogo()]);
   const doc = new JsPDF({ orientation, unit: 'mm', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
@@ -132,8 +134,8 @@ export async function exportPdf({ title, filename, subtitle = '', summary = [], 
   // ---- table ----
   const COLORS = { green: [22, 163, 74], red: [220, 38, 38], amber: [217, 119, 6], grey: [113, 113, 122], blue: [37, 99, 235] };
   const body = rows.map((r) => r.map(clean));
-  doc.autoTable({
-    startY: y,
+  const table = (startY, columns, body, totals) => doc.autoTable({
+    startY,
     head: [columns.map((c) => clean(c.header))],
     body,
     foot: totals ? [totals.map(clean)] : undefined,
@@ -148,7 +150,11 @@ export async function exportPdf({ title, filename, subtitle = '', summary = [], 
     didParseCell(data) {
       if (data.section === 'head') data.cell.styles.halign = columns[data.column.index]?.align || 'left';
       if (data.section === 'foot') data.cell.styles.halign = columns[data.column.index]?.align || 'left';
-      if (status && data.section === 'body' && data.column.index === status.col) {
+      if (columns === mainCols && signCol >= 0 && data.section !== 'head' && data.column.index === signCol) {
+        data.cell.styles.textColor = String(data.cell.raw).trim().startsWith('-') ? COLORS.red : COLORS.green;
+        data.cell.styles.fontStyle = 'bold';
+      }
+      if (columns === mainCols && status && data.section === 'body' && data.column.index === status.col) {
         const c = COLORS[status.colors[data.cell.raw]];
         if (c) {
           data.cell.styles.textColor = c;
@@ -183,6 +189,21 @@ export async function exportPdf({ title, filename, subtitle = '', summary = [], 
       doc.text(`Page ${page} of {total}`, W - M, H - 7, { align: 'right' });
     },
   });
+  const mainCols = columns;
+  table(y, columns, body, totals);
+  for (const sec of sections) {
+    let sy = doc.lastAutoTable.finalY + 11;
+    // start a short table on a new page instead of splitting it
+    const need = 14 + (sec.rows.length + 1 + (sec.totals ? 1 : 0)) * 8.6;
+    if (sy > H - 45 || (sy + need > H - 20 && need < H - 60)) { doc.addPage(); sy = 24; }
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(...INK);
+    doc.text(clean(sec.title), M, sy);
+    doc.setFillColor(...RED);
+    doc.rect(M, sy + 1.8, 12, 0.8, 'F');
+    table(sy + 5, sec.columns, sec.rows.map((r) => r.map(clean)), sec.totals);
+  }
 
   if (!body.length) {
     doc.setFontSize(10);
@@ -192,7 +213,7 @@ export async function exportPdf({ title, filename, subtitle = '', summary = [], 
   doc.setFontSize(7.4);
   doc.setTextColor(...MUTED);
   const endY = Math.min(doc.lastAutoTable.finalY + 8, H - 16);
-  doc.text(clean(`${rows.length} record${rows.length === 1 ? '' : 's'}  |  Confidential - for ${site.fullName} use only`), M, endY);
+  doc.text(clean(`${note ? note + '  |  ' : `${rows.length} record${rows.length === 1 ? '' : 's'}  |  `}Confidential - for ${site.fullName} use only`), M, endY, { maxWidth: W - M * 2 });
 
   doc.putTotalPages('{total}');
   doc.save(filename);

@@ -1,8 +1,10 @@
 'use client';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import ExportMenu from './ExportMenu';
+import { exportPdf } from './pdfExport';
 import { formatLKR } from '@/lib/pricing';
-import { Wallet, Receipt, Activity, Download, Car, Zap, Calendar, Tag, Clock } from '../Icons';
+import { Wallet, Receipt, Activity, Car, Zap, Calendar, Tag, Clock } from '../Icons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -70,6 +72,39 @@ export default function ReportsAdmin({ income, expenses, today, toCollect = 0, t
   const best = pastRows.reduce((m, r) => (r.income > (m?.income || 0) ? r : m), null);
   const tableRows = cur.rows.filter((r) => !future(r.key) && (!hideEmpty || r.income || r.expenses));
 
+  // branded PDF of what is on screen: the totals, the breakdown, expenses and vehicles
+  function exportPdfReport() {
+    const lkr = (n) => (n < 0 ? '- ' : '') + formatLKR(Math.abs(n));
+    const rows = cur.rows.filter((r) => !future(r.key) && (r.income || r.expenses));
+    return exportPdf({
+      title: 'Income Report',
+      filename: `Shan-Rent-a-Car-income-${period}.pdf`,
+      orientation: 'portrait',
+      subtitle: `${mode === 'daily' ? 'Daily report' : 'Monthly report'}  |  ${label}`,
+      summary: [
+        { label: 'Income', value: formatLKR(tot.income) },
+        { label: 'Expenses', value: formatLKR(tot.expenses) },
+        { label: 'Actual income', value: lkr(tot.net) },
+        { label: 'Profit margin', value: margin == null ? '-' : `${margin}%` },
+      ],
+      columns: [
+        { header: mode === 'daily' ? 'Day' : 'Month', bold: true },
+        { header: 'Payments', align: 'center' },
+        { header: 'Income', align: 'right', nowrap: true },
+        { header: 'Expenses', align: 'right', nowrap: true },
+        { header: 'Actual income', align: 'right', nowrap: true },
+      ],
+      rows: rows.map((r) => [rowName(r.key), r.bookings || '-', r.income ? formatLKR(r.income) : '-', r.expenses ? formatLKR(r.expenses) : '-', lkr(r.net)]),
+      totals: [`Total  |  ${label}`, String(tot.bookings), formatLKR(tot.income), formatLKR(tot.expenses), lkr(tot.net)],
+      signCol: 4,
+      sections: [
+        byCat.length && { title: 'Where the money went', columns: [{ header: 'Expense type', bold: true }, { header: 'Amount', align: 'right', nowrap: true }, { header: 'Share', align: 'right', nowrap: true }], rows: byCat.map((x) => [x.label, formatLKR(x.value), `${Math.round((x.value / (tot.expenses || 1)) * 100)}%`]), totals: ['Total expenses', formatLKR(tot.expenses), '100%'] },
+        byCar.length && { title: 'Income by vehicle', columns: [{ header: 'Vehicle', bold: true }, { header: 'Income', align: 'right', nowrap: true }, { header: 'Share', align: 'right', nowrap: true }], rows: byCar.map((x) => [x.label, formatLKR(x.value), `${Math.round((x.value / (tot.income || 1)) * 100)}%`]) },
+      ].filter(Boolean),
+      note: `Income = money received from customers (advance and full payments, less refunds) on the day it was paid. Still to collect: ${formatLKR(toCollect)}`,
+    });
+  }
+
   function exportCsv() {
     const head = [mode === 'daily' ? 'Date' : 'Month', 'Payments', 'Income (LKR)', 'Expenses (LKR)', 'Actual income (LKR)'];
     const body = cur.rows.filter((r) => !future(r.key)).map((r) => [r.key, r.bookings, r.income, r.expenses, r.net]);
@@ -94,7 +129,7 @@ export default function ReportsAdmin({ income, expenses, today, toCollect = 0, t
           {!atEnd && <button type="button" className="rep-now" onClick={() => (mode === 'daily' ? setMonth(today.slice(0, 7)) : setYear(today.slice(0, 4)))}>{mode === 'daily' ? 'This month' : 'This year'}</button>}
         </div>
         <div className="rep-bar-right">
-          <button type="button" className="btn btn-ghost btn-sm" onClick={exportCsv}><Download /> Export</button>
+          <ExportMenu onPdf={exportPdfReport} onCsv={exportCsv} />
         </div>
       </div>
 
