@@ -2,7 +2,6 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { formatLKR } from '@/lib/pricing';
-import { CATEGORY_LABEL } from '@/lib/finance';
 import { Wallet, Receipt, Activity, Download, Car, Plus } from '../Icons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -43,9 +42,13 @@ export default function ReportsAdmin({ income, expenses, today }) {
   const inPeriod = (day) => day.startsWith(period);
 
   const byCat = useMemo(() => {
-    const m = {};
-    for (const x of expenses) if (inPeriod(x.day)) m[x.category] = (m[x.category] || 0) + x.amount;
-    return Object.entries(m).map(([k, v]) => ({ label: CATEGORY_LABEL[k] || k, value: v })).sort((a, b) => b.value - a.value);
+    const m = {}; // same type typed in different cases counts as one
+    for (const x of expenses) {
+      if (!inPeriod(x.day)) continue;
+      const k = x.type.toLowerCase();
+      (m[k] ||= { label: x.type, value: 0 }).value += x.amount;
+    }
+    return Object.values(m).sort((a, b) => b.value - a.value);
   }, [expenses, period]); // eslint-disable-line react-hooks/exhaustive-deps
   const byCar = useMemo(() => {
     const m = {};

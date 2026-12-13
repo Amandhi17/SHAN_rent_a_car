@@ -3,8 +3,6 @@ import crypto from 'crypto';
 import { isLoggedIn } from '@/lib/auth';
 import { add, update, remove, listAll } from '@/lib/store';
 import { todayLK } from '@/lib/admin';
-import { getCars } from '@/lib/carsRepo';
-import { CATEGORY_LABEL, PAY_METHODS } from '@/lib/finance';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,18 +19,11 @@ async function clean(body) {
   const amount = Math.round(Number(String(body.amount ?? '').replace(/[,\s]/g, '')));
   if (!Number.isFinite(amount) || amount < 1) return { error: 'Please enter the amount (Rs.).' };
   if (amount > 100000000) return { error: 'That amount looks too large. Please check it.' };
-  const category = String(body.category || '');
-  if (!CATEGORY_LABEL[category]) return { error: 'Please choose a category.' };
-  const method = PAY_METHODS.includes(body.method) ? body.method : 'Cash';
-  const note = String(body.note || '').trim().replace(/\s+/g, ' ').slice(0, 200);
-  let car = '', carName = '';
-  if (body.car) {
-    const found = (await getCars({ includeHidden: true })).find((c) => c.slug === body.car);
-    if (!found) return { error: 'That vehicle was not found.' };
-    car = found.slug;
-    carName = found.name;
-  }
-  return { fields: { date, amount, category, method, note, car, carName } };
+  const type = String(body.type || '').trim().replace(/\s+/g, ' ');
+  if (!type) return { error: 'Please type what the expense was for (e.g. Fuel).' };
+  if (type.length > 60) return { error: 'Please keep the expense type short (up to 60 letters).' };
+  const note = String(body.note || '').trim().replace(/\s+/g, ' ').slice(0, 300);
+  return { fields: { date, amount, type, note } };
 }
 
 export async function POST(req) {

@@ -1,6 +1,6 @@
 import { requireAdmin, loadAdminData, statusOf } from '@/lib/admin';
 import { listAll } from '@/lib/store';
-import { bookingIncome, incomeDay } from '@/lib/finance';
+import { bookingIncome, incomeDay, expenseType } from '@/lib/finance';
 import { PageHead } from '@/components/admin/ui';
 import ReportsAdmin from '@/components/admin/ReportsAdmin';
 
@@ -14,7 +14,7 @@ export default async function ReportsPage() {
     .filter((b) => statusOf(b) !== 'cancelled')
     .map((b) => ({ day: incomeDay(b), amount: bookingIncome({ ...b, status: statusOf(b) }), car: b.carName || b.car || 'Other' }))
     .filter((x) => x.day);
-  const costs = expenses.map((x) => ({ day: x.date, amount: Number(x.amount) || 0, category: x.category, car: x.carName || '' }));
+  const costs = expenses.map((x) => ({ day: x.date, amount: Number(x.amount) || 0, type: expenseType(x) }));
   return (
     <>
       <PageHead title="Income report" sub="Money in from bookings, money out from expenses, and what is left — your actual income." />
