@@ -5,6 +5,7 @@ import PopularCard from '@/components/PopularCard';
 import { getCars } from '@/lib/carsRepo';
 import { withAvailability } from '@/lib/availability';
 import { site } from '@/lib/site';
+import { waLink, driverEnquiryMessage } from '@/lib/whatsapp';
 import { businessSchema, faqSchema } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
 import { Arrow, WhatsApp, Car, Wheel, Shield, Pin } from '@/components/Icons';
@@ -86,7 +87,7 @@ export default async function Home() {
             <p className="eyebrow">Chauffeur service</p>
             <h2 className="h2">Rather not drive? Bring one of our drivers.</h2>
             <p className="lead">Any of our cars can be booked with a driver. Message us on WhatsApp and we&apos;ll give you the driver rate for your trip.</p>
-            <Link href="/book" className="btn btn-dark" style={{ marginTop: 26 }}>Book with a driver</Link>
+            <a href={waLink(driverEnquiryMessage())} className="btn btn-dark" style={{ marginTop: 26 }} target="_blank" rel="noreferrer"><WhatsApp size={18} /> Book with a driver</a>
           </div>
         </div>
       </section>
