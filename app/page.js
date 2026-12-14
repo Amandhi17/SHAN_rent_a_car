@@ -25,6 +25,7 @@ export const metadata = { alternates: { canonical: '/' } };
 
 const faqs = [
   ['What do I need to rent a self-drive car?', 'A valid Sri Lankan driving licence, or an international driving permit together with your home licence (we help foreign visitors get the AA Sri Lanka recognition permit). You also need your NIC or passport.'],
+  ['Is a security deposit required?', 'Yes, a security deposit is required for self-drive rentals. The amount depends on the vehicle you choose. Instead of a cash deposit, you may leave your motorcycle with its ownership documents as security, subject to verification and approval. Contact us on WhatsApp and we will tell you the deposit for your vehicle.'],
   ['How many kilometres are included?', 'Each car includes 200 km per day. Extra kilometres are charged at the rate shown on each car page.'],
   ['Do I pay online?', 'Not at the moment. Book online to reserve the car, we confirm by phone or WhatsApp, and you pay when you collect the car.'],
 ];
