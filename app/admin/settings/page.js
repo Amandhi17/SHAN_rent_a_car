@@ -86,8 +86,8 @@ export default async function SettingsPage() {
           <Card title="Business details" icon={Cog}>
             <ul className="adm-kv adm-kv-copy">
               <li><span>Name</span><b>{site.fullName}</b></li>
-              <li><span>Phone</span><b>{site.phone}<CopyText text={site.phone} label="Copy phone" /></b></li>
-              <li><span>WhatsApp</span><b>{site.whatsapp}<CopyText text={site.whatsapp} label="Copy WhatsApp number" /></b></li>
+              <li><span>{site.whatsapp === site.phone ? 'Phone / WhatsApp' : 'Phone'}</span><b>{site.phone}<CopyText text={site.phone} label="Copy phone" /></b></li>
+              {site.whatsapp !== site.phone && <li><span>WhatsApp</span><b>{site.whatsapp}<CopyText text={site.whatsapp} label="Copy WhatsApp number" /></b></li>}
               <li><span>Email</span><b>{site.email}<CopyText text={site.email} label="Copy email" /></b></li>
               <li><span>Address</span><b>{site.address}<CopyText text={site.address} label="Copy address" /></b></li>
               {site.hours && <li><span>Opening hours</span><b>{site.hours}</b></li>}

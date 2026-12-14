@@ -74,7 +74,7 @@ export default async function Footer() {
             <ul className="ft-contact">
               <li><Pin /><a href={maps} target="_blank" rel="noreferrer">{site.address}</a></li>
               <li><Phone /><a href={`tel:+${site.phoneIntl}`} className="ft-tel num">{site.phone}</a></li>
-              <li><WhatsApp size={16} /><a href={`https://wa.me/${site.whatsappIntl}`} target="_blank" rel="noreferrer" className="num">{site.whatsapp} <small>(WhatsApp)</small></a></li>
+              {site.whatsapp !== site.phone && <li><WhatsApp size={16} /><a href={`https://wa.me/${site.whatsappIntl}`} target="_blank" rel="noreferrer" className="num">{site.whatsapp} <small>(WhatsApp)</small></a></li>}
               <li><Mail /><a href={`mailto:${site.email}`}>{site.email}</a></li>
               {site.hours && <li><Clock /><span>{site.hours}</span></li>}
             </ul>
