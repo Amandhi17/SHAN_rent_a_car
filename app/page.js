@@ -5,6 +5,7 @@ import PopularCard from '@/components/PopularCard';
 import { getCars } from '@/lib/carsRepo';
 import { withAvailability } from '@/lib/availability';
 import { site } from '@/lib/site';
+import GoogleReviews from '@/components/GoogleReviews';
 import { waLink, driverEnquiryMessage } from '@/lib/whatsapp';
 import { businessSchema, faqSchema } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
@@ -108,6 +109,8 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <GoogleReviews />
 
       <section className="section" id="faq" style={{ paddingTop: 0 }}>
         <div className="wrap" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 32 }}>
