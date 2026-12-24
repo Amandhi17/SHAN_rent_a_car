@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Gallery from '@/components/Gallery';
-import BookingForm from '@/components/BookingForm';
+import BookingFormUrl from '@/components/BookingFormUrl';
 import PopularCard from '@/components/PopularCard';
 import { getCars } from '@/lib/carsRepo';
 import { withAvailability } from '@/lib/availability';
@@ -10,11 +10,16 @@ import { carSchema, breadcrumbSchema } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
 import { site } from '@/lib/site';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300; // cached for speed; refreshed when cars or bookings change (lib/refresh.js) and every 5 minutes
 import { formatLKR } from '@/lib/pricing';
 import { Check, Calendar, Seat, Gear, Fuel, Car, Tag, Home, Chevron } from '@/components/Icons';
 
 const Star = (p) => (<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...p}><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>);
+
+// every car page is built ahead of time; new cars are built on their first visit
+export async function generateStaticParams() {
+  return (await getCars().catch(() => [])).map((c) => ({ slug: c.slug }));
+}
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -32,9 +37,8 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function CarPage({ params, searchParams }) {
+export default async function CarPage({ params }) {
   const { slug } = await params;
-  const sp = await searchParams;
   const cars = await withAvailability(await getCars());
   const car = cars.find((c) => c.slug === slug);
   if (!car) notFound();
@@ -106,7 +110,7 @@ export default async function CarPage({ params, searchParams }) {
               </div>
             )}
           </div>
-          <BookingForm cars={cars} carSlug={car.slug} initial={{ from: sp.from, to: sp.to }} compact />
+          <BookingFormUrl cars={cars} carSlug={car.slug} compact />
         </div>
       </div>
 

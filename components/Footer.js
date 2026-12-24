@@ -4,7 +4,7 @@ import { site } from '@/lib/site';
 import { getCars } from '@/lib/carsRepo';
 import { waTo } from '@/lib/phone';
 import { Logo } from './Header';
-import { WhatsApp, Home, Car, User, Mail, Pin, Phone, Clock, Shield, Zap } from './Icons';
+import { WhatsApp, Home, Car, User, Mail, Pin, Phone, Clock, Shield, Zap, Plane } from './Icons';
 
 const Question = (p) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
@@ -19,6 +19,7 @@ const quick = [
   ['/', 'Home', Home],
   ['/fleet', 'Our Cars', Car],
   ['/with-driver', 'With Driver', User],
+  ['/airport-transfer', 'Airport Transfer', Plane],
   ['/#faq', 'FAQ', Question],
   ['/contact', 'Contact', Mail],
 ];
@@ -91,7 +92,7 @@ export default async function Footer() {
         </div>
 
         <div className="wrap ft-bottom">
-          <span>© {new Date().getFullYear()} {site.fullName}. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} {site.fullName}. All rights reserved. · <Link href="/privacy">Privacy policy</Link></span>
           <span className="ft-credit">Designed &amp; developed by <b>SergeCore Team</b> · <a href="tel:+94715518537" className="ft-credit-tel">071 551 8537</a></span>
           <span>Prices in Sri Lankan Rupees (LKR)</span>
         </div>

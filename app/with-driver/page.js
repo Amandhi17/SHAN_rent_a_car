@@ -11,7 +11,7 @@ import { Home, WhatsApp, Phone, Plane, Car, Users, Pin, Bag, Calendar, Shield, C
 
 // /with-driver: car hire with a driver (chauffeur) from Kurunegala.
 // Its own page so Google can show it for "car with driver Kurunegala", "airport transfer Kurunegala" and similar searches.
-export const revalidate = 3600;
+export const revalidate = 300; // cached for speed; refreshed when cars or bookings change (lib/refresh.js) and every 5 minutes
 
 const title = 'Car Hire with Driver in Kurunegala – Airport Transfers & Tours';
 const description = `Hire a car with a driver from Kurunegala: airport transfers to Katunayake, Colombo trips, family and company tours, weddings and island-wide travel. Call or WhatsApp ${site.phone}.`;
@@ -24,7 +24,7 @@ export const metadata = {
 };
 
 const services = [
-  [Plane, 'Airport transfers', 'Pick-up and drop-off at Katunayake (Bandaranaike International) Airport. Send your flight number and arrival time and your driver will be there.'],
+  [Plane, 'Airport transfers', 'Pick-up and drop-off at Katunayake (Bandaranaike International) Airport. Send your flight number and arrival time and your driver will be there.', '/airport-transfer'],
   [Car, 'Colombo transfers', 'Door-to-door trips between Kurunegala and Colombo for meetings, hospital visits, shopping or catching a train or flight.'],
   [Users, 'Family tours', 'Relaxed day trips and holidays for the whole family, with stops whenever you need them.'],
   [Pin, 'City tours', 'See Kurunegala and nearby places such as Kandy, Dambulla and Sigiriya without worrying about the road.'],
@@ -89,8 +89,8 @@ export default async function WithDriverPage() {
         <div className="wrap">
           <div className="sec-head"><div><p className="eyebrow">Our services</p><h2 className="h2">Trips we do with a driver</h2></div></div>
           <ul className="wd-grid">
-            {services.map(([Icon, name, text]) => (
-              <li key={name}><span className="drv-ic"><Icon /></span><h3>{name}</h3><p>{text}</p></li>
+            {services.map(([Icon, name, text, href]) => (
+              <li key={name}><span className="drv-ic"><Icon /></span><h3>{href ? <Link href={href}>{name}</Link> : name}</h3><p>{text}</p></li>
             ))}
           </ul>
           <p className="drv-more">…and any other trip you have in mind. Just ask us.</p>

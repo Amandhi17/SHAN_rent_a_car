@@ -9,7 +9,7 @@ import { formatLKR } from '@/lib/pricing';
 import { carListSchema, breadcrumbSchema, ogImage } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300; // cached for speed; refreshed when cars or bookings change (lib/refresh.js) and every 5 minutes
 
 export async function generateMetadata() {
   const cars = await getCars().catch(() => []);

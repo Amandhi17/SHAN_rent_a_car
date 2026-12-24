@@ -379,3 +379,14 @@ input[type=range] { width: 100%; accent-color: var(--brand); }
 .wd-cta .lead { margin-top: 8px; }
 @media (max-width: 900px) { .wd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .wd-grid { grid-template-columns: minmax(0, 1fr); } .wd-cta { padding: 22px; } }
+
+/* /privacy and other text pages */
+.legal { max-width: 760px; }
+.legal h2 { margin: 30px 0 10px; font-size: 20px; font-weight: 700; color: var(--ink); }
+.legal p, .legal li { font-size: 15px; line-height: 1.7; color: var(--muted); }
+.legal p + p { margin-top: 10px; }
+.legal ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.legal b { color: var(--ink); font-weight: 600; }
+.legal a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.wd-grid h3 a:hover { color: var(--brand); }
+.legal ul + p { margin-top: 14px; }

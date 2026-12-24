@@ -1,12 +1,12 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Home, Chevron } from '@/components/Icons';
-import BookingForm from '@/components/BookingForm';
+import BookingFormUrl from '@/components/BookingFormUrl';
 import { getCars } from '@/lib/carsRepo';
 import { withAvailability } from '@/lib/availability';
 import { ogImage } from '@/lib/seo';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300; // cached for speed; refreshed when cars or bookings change (lib/refresh.js) and every 5 minutes
 
 export const metadata = {
   title: 'Book a Car Online – Kurunegala',
@@ -15,10 +15,8 @@ export const metadata = {
   openGraph: { title: 'Book a Car Online – Kurunegala', url: '/book', images: [ogImage] },
 };
 
-export default async function BookPage({ searchParams }) {
-  const sp = await searchParams;
+export default async function BookPage() {
   const cars = await withAvailability(await getCars());
-  const car = sp.car && cars.some((c) => c.slug === sp.car) ? sp.car : undefined;
   return (
     <>
       <section className="ct-head">
@@ -30,7 +28,7 @@ export default async function BookPage({ searchParams }) {
         </div>
       </section>
       <div className="wrap">
-        <BookingForm cars={cars} initial={{ car, from: sp.from, to: sp.to, loc: sp.loc }} />
+        <BookingFormUrl cars={cars} />
       </div>
     </>
   );

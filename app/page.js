@@ -21,7 +21,7 @@ const driverServices = [
   [Calendar, 'Weddings & events', 'A clean car and driver for your day'],
 ];
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300; // cached for speed; refreshed when cars or bookings change (lib/refresh.js) and every 5 minutes
 export const metadata = { alternates: { canonical: '/' } };
 
 const faqs = [
