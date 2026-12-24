@@ -10,7 +10,7 @@ export const revalidate = 3600; // business details for Google, refreshed hourly
 
 export const metadata = {
   title: 'Contact Us – Car Rental Kurunegala',
-  description: `${site.whatsapp === site.phone ? `Call or WhatsApp ${site.phone}` : `Call ${site.phone}, WhatsApp ${site.whatsapp}`}, or visit ${site.fullName} on the Kurunegala – Trincomalee Hwy, Kurunegala.${site.hours ? ` ${site.hours}.` : ''}`,
+  description: `${site.whatsapp === site.phone ? `Call or WhatsApp ${site.phone}` : `Call ${site.phone}, WhatsApp ${site.whatsapp}`}, or visit ${site.fullName} on Colombo Road, Wahera, Kurunegala.${site.hours ? ` ${site.hours}.` : ''}`,
   alternates: { canonical: '/contact' },
   openGraph: { title: `Contact ${site.fullName}`, url: '/contact', images: [ogImage] },
 };
