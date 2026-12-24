@@ -106,7 +106,10 @@ export default async function Home() {
               ))}
             </ul>
             <p className="drv-more">…and any other trip you have in mind — just ask us.</p>
-            <a href={waLink(driverEnquiryMessage())} className="btn btn-dark" style={{ marginTop: 22 }} target="_blank" rel="noreferrer"><WhatsApp size={18} /> Book with a driver</a>
+            <div className="hero-actions" style={{ marginTop: 22 }}>
+              <a href={waLink(driverEnquiryMessage())} className="btn btn-dark" target="_blank" rel="noreferrer"><WhatsApp size={18} /> Book with a driver</a>
+              <Link href="/with-driver" className="btn btn-outline">Driver services <Arrow /></Link>
+            </div>
           </div>
         </div>
       </section>

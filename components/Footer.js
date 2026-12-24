@@ -18,7 +18,7 @@ const TikTok = () => (<svg width="20" height="20" viewBox="0 0 24 24" fill="curr
 const quick = [
   ['/', 'Home', Home],
   ['/fleet', 'Our Cars', Car],
-  ['/#with-driver', 'With Driver', User],
+  ['/with-driver', 'With Driver', User],
   ['/#faq', 'FAQ', Question],
   ['/contact', 'Contact', Mail],
 ];

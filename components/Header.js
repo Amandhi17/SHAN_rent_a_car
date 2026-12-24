@@ -9,7 +9,7 @@ import { Menu, Phone, Pin, Calendar } from './Icons';
 const links = [
   ['/', 'Home'],
   ['/fleet', 'Our Cars'],
-  ['/#with-driver', 'With Driver'],
+  ['/with-driver', 'With Driver'],
   ['/#faq', 'FAQ'],
   ['/contact', 'Contact'],
 ];

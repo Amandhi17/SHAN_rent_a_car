@@ -36,6 +36,11 @@ export const metadata = {
   twitter: { card: 'summary_large_image', title: `Rent a Car in Kurunegala | ${site.fullName}`, description, images: [ogImage.url] },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 } },
   formatDetection: { telephone: false },
+  // Google Search Console / Bing Webmaster ownership codes (set in Vercel → Environment Variables)
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.BING_SITE_VERIFICATION ? { other: { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } } : {}),
+  },
 };
 
 export default function RootLayout({ children }) {
