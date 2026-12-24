@@ -27,8 +27,12 @@ export const metadata = { alternates: { canonical: '/' } };
 const faqs = [
   ['What do I need to rent a self-drive car?', 'A valid Sri Lankan driving licence, or an international driving permit together with your home licence (we help foreign visitors get the AA Sri Lanka recognition permit). You also need your NIC or passport.'],
   ['Is a security deposit required?', 'Yes, a security deposit is required for self-drive rentals. The amount depends on the vehicle you choose. Instead of a cash deposit, you may leave your motorcycle with its ownership documents as security, subject to verification and approval. Contact us on WhatsApp and we will tell you the deposit for your vehicle.'],
+  ['Can I rent a car without a driver?', 'Yes. Every car in our fleet is available for self-drive. Bring your driving licence, NIC or passport, and the deposit we agree when you book. If you would rather not drive, we can provide a driver with the same car.'],
+  ['How much does it cost?', 'Each car has its own daily rate, shown on the Our Cars page, and your total is worked out from the dates you choose. Extra kilometres, a driver or other extras are added on top. Send a booking request or message us on WhatsApp for an exact quote.'],
   ['How many kilometres are included?', 'Each car includes 200 km per day. Extra kilometres are charged at the rate shown on each car page.'],
   ['Do I pay online?', 'Not at the moment. Book online to reserve the car, we confirm by phone or WhatsApp, and you pay when you collect the car.'],
+  ['What are your opening hours?', 'We are open 24 hours a day, 7 days a week. Call or WhatsApp us at any time.'],
+  ['Do you do airport pick-ups?', 'Yes. We pick up and drop off at Katunayake (Bandaranaike International) Airport. Share your flight number and arrival time when you book, and we will arrange the pick-up.'],
 ];
 
 export default async function Home() {
