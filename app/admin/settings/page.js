@@ -8,6 +8,8 @@ import { mailEnabled, adminEmail } from '@/lib/mailer';
 import { ChangePassword, RecoveryKey } from '@/components/admin/SecurityPanel';
 import { PageHead, Card } from '@/components/admin/ui';
 import CopyText from '@/components/admin/CopyText';
+import ClearData from '@/components/admin/ClearData';
+import { listAll } from '@/lib/store';
 import { Cog, Phone, WhatsApp, Mail, Pin, Clock, Car, User, Lock } from '@/components/Icons';
 
 export const metadata = { title: 'Settings' };
@@ -21,6 +23,12 @@ function openingHours(text) {
   if (m.length < 2) return null;
   const h = ([, hh, mm = '0', ap]) => (Number(hh) % 12) + (ap.toUpperCase() === 'PM' ? 12 : 0) + Number(mm) / 60;
   return { open: h(m[0]), close: h(m[1]) };
+}
+
+// how many bookings and expenses there are (for Clear test data)
+async function dataCounts() {
+  const [b, e] = await Promise.all([listAll('bookings').catch(() => []), listAll('expenses').catch(() => [])]);
+  return { bookings: b.length, expenses: e.length };
 }
 
 // Is everything working? (only a yes/no is shown)
@@ -127,6 +135,7 @@ export default async function SettingsPage() {
           {showRecovery && <RecoveryKey recovery={rkInfo} />}
         </div>
       </div>
+      <ClearData counts={await dataCounts()} />
     </>
   );
 }
