@@ -7,7 +7,7 @@ import { withAvailability } from '@/lib/availability';
 import { site } from '@/lib/site';
 import GoogleReviews from '@/components/GoogleReviews';
 import { waLink, driverEnquiryMessage } from '@/lib/whatsapp';
-import { businessSchema, faqSchema } from '@/lib/seo';
+import { businessSchema, faqSchema, websiteSchema } from '@/lib/seo';
 import JsonLd from '@/components/JsonLd';
 import { Arrow, WhatsApp, Car, Wheel, Shield, Pin, Plane, Users, Bag, Calendar } from '@/components/Icons';
 
@@ -22,7 +22,12 @@ const driverServices = [
 ];
 
 export const revalidate = 300; // cached for speed; refreshed when cars or bookings change (lib/refresh.js) and every 5 minutes
-export const metadata = { alternates: { canonical: '/' } };
+// business name first, so Google matches searches for the name as well as "rent a car Kurunegala"
+export const metadata = {
+  title: { absolute: `${site.fullName} Kurunegala | Self-Drive & With Driver` },
+  description: `${site.fullName} in Kurunegala: self-drive or with a driver. Hatchbacks, hybrids, SUVs and mini vans at clear daily rates in LKR. Airport pick-up. Book online.`,
+  alternates: { canonical: '/' },
+};
 
 const faqs = [
   ['Is a security deposit required?', 'Yes, a security deposit is required for self-drive rentals. The amount depends on the vehicle you choose. Instead of a cash deposit, you may leave your motorcycle with its ownership documents as security, subject to verification and approval. Contact us on WhatsApp and we will tell you the deposit for your vehicle.'],
@@ -38,7 +43,7 @@ export default async function Home() {
 
   return (
     <>
-      <JsonLd data={[businessSchema(cars), faqSchema(faqs)]} />
+      <JsonLd data={[websiteSchema(), businessSchema(cars), faqSchema(faqs)]} />
       <section className="hero">
         <div className="hero-bg" aria-hidden="true">
           <div className="hero-photo">
@@ -48,7 +53,7 @@ export default async function Home() {
 
         <div className="wrap hero-inner">
           <div className="hero-copy">
-            <p className="hero-kicker"><i aria-hidden="true">///</i> Car rental in Kurunegala <span /></p>
+            <p className="hero-kicker"><i aria-hidden="true">///</i> {site.fullName} <span /></p>
             <h1>Reliable Car Rental <em>in Kurunegala</em></h1>
             <p className="lead">Fair prices, a clean and well-maintained fleet, and the option of self-drive or with a driver. Book your car easily and enjoy a smooth, comfortable journey in and around Kurunegala.</p>
             <div className="hero-actions">
