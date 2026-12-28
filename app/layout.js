@@ -5,6 +5,7 @@ import './luxury.css';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import HideOnLogin from '@/components/HideOnLogin';
+import Analytics from '@/components/Analytics';
 import { site } from '@/lib/site';
 import { siteUrl, ogImage } from '@/lib/seo';
 
@@ -50,6 +51,7 @@ export default function RootLayout({ children }) {
         <HideOnLogin><Header /></HideOnLogin>
         <main>{children}</main>
         <HideOnLogin><Footer /></HideOnLogin>
+        <Analytics id={site.gaId} host={new URL(siteUrl()).host} />
       </body>
     </html>
   );

@@ -5,6 +5,7 @@ import { quote, formatLKR } from '@/lib/pricing';
 import { Check, WhatsApp, Calendar, User, Mail, Users, Arrow, Car, Tag, Pencil } from './Icons';
 import { bookingMessage, openWhatsApp, waLink } from '@/lib/whatsapp';
 import { bookingRef } from '@/lib/bookingRef';
+import { track } from '@/lib/analytics';
 import { phoneDigits, isValidPhone, PHONE_RULE } from '@/lib/phone';
 import { isValidEmail, EMAIL_PATTERN, EMAIL_RULE } from '@/lib/email';
 
@@ -75,6 +76,7 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
       };
     }
 
+    track('booking_request', { car_name: car.name, days: q.days, value: q.total, currency: 'LKR' });
     openWhatsApp(bookingMessage(booking, car));
     setState({ status: 'done', error: '', booking });
   }
