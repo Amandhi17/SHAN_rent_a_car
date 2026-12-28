@@ -9,7 +9,7 @@ import { Phone, Pin, Mail, Clock, WhatsApp, Car, Home, Chevron, Expand } from '@
 export const revalidate = 3600; // business details for Google, refreshed hourly
 
 export const metadata = {
-  title: 'Contact Us – Car Rental Kurunegala',
+  title: 'Contact Us – Car Rental in Kurunegala',
   description: `${site.whatsapp === site.phone ? `Call or WhatsApp ${site.phone}` : `Call ${site.phone}, WhatsApp ${site.whatsapp}`}, or visit ${site.fullName} on Colombo Road, Wahera, Kurunegala.${site.hours ? ` ${site.hours}.` : ''}`,
   alternates: { canonical: '/contact' },
   openGraph: { title: `Contact ${site.fullName}`, url: '/contact', images: [ogImage] },
@@ -34,7 +34,7 @@ export default async function ContactPage() {
         <div className="ct-head-img" aria-hidden="true"><Image src="/footer-car.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 900px" priority /></div>
         <div className="wrap">
           <div className="crumbs ct-crumbs"><Link href="/"><Home /> Home</Link> / <span>Contact</span></div>
-          <h1 className="ct-title">Get in <b>Touch</b><i aria-hidden="true" /></h1>
+          <h1 className="ct-title">Contact <b>{site.fullName}</b><i aria-hidden="true" /></h1>
           <p className="ct-lead">Have a question, need a quote, or want to book a car? We&apos;re here to help.</p>
         </div>
       </section>

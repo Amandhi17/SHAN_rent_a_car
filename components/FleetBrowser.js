@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import CarCard from './CarCard';
 import { carTypes } from '@/lib/cars';
@@ -9,15 +9,13 @@ import { Search, Car, Cog, Users, Tag } from './Icons';
 const Refresh = () => (<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg>);
 
 
-export default function FleetBrowser({ cars }) {
+function FleetList({ cars, type = '', from = '', to = '' }) {
   const prices = cars.length ? cars.map((c) => c.daily) : [0];
   const maxPrice = Math.max(...prices);
   const minPrice = Math.floor(Math.min(...prices) / 500) * 500;
   const typeList = [...new Set([...carTypes, ...cars.map((c) => c.type)])].filter((t) => cars.some((c) => c.type === t));
-  const params = useSearchParams();
   const router = useRouter();
-  const initialType = params.get('type');
-  const [types, setTypes] = useState(initialType ? [initialType] : []);
+  const [types, setTypes] = useState(type ? [type] : []);
   const [trans, setTrans] = useState('');
   const [seats, setSeats] = useState(0);
   const [budget, setBudget] = useState(maxPrice);
@@ -25,8 +23,8 @@ export default function FleetBrowser({ cars }) {
   const [sort, setSort] = useState('price-asc');
 
   // keep the dates from the home page search when opening a car
-  const dates = params.get('from') && params.get('to') ? { from: params.get('from'), to: params.get('to') } : null;
-  const carry = ['from', 'to'].filter((k) => params.get(k)).map((k) => `${k}=${encodeURIComponent(params.get(k))}`).join('&');
+  const dates = from && to ? { from, to } : null;
+  const carry = [['from', from], ['to', to]].filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 
   const list = useMemo(() => {
     let r = cars.filter((c) =>
@@ -81,5 +79,21 @@ export default function FleetBrowser({ cars }) {
         )}
       </div>
     </div>
+  );
+}
+
+// The type and dates come from the page address (?type=…&from=…&to=…), which is only known in the browser.
+function FromUrl({ cars }) {
+  const sp = useSearchParams();
+  const q = (k) => sp.get(k) || '';
+  return <FleetList cars={cars} type={q('type')} from={q('from')} to={q('to')} />;
+}
+
+// The full car list is the fallback, so it is in the page's HTML for Google and shows before the scripts load.
+export default function FleetBrowser({ cars }) {
+  return (
+    <Suspense fallback={<FleetList cars={cars} />}>
+      <FromUrl cars={cars} />
+    </Suspense>
   );
 }

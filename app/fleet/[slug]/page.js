@@ -29,7 +29,7 @@ export async function generateMetadata({ params }) {
   const description = `Rent the ${car.name} in Kurunegala for ${formatLKR(car.daily)}/day — ${car.seats} seats, ${car.transmission.toLowerCase()}, ${car.fuel.toLowerCase()}, ${car.kmPerDay} km/day included. ${car.driverOnly ? 'With driver.' : 'Self-drive or with driver.'} Book online.`;
   const url = `/fleet/${car.slug}`;
   return {
-    title,
+    title: { absolute: title }, // no business name here, so the price is not cut off in Google
     description,
     alternates: { canonical: url },
     openGraph: { title, description, url, type: 'website', images: car.images?.[0] ? [{ url: car.images[0], alt: `${car.name} for rent in Kurunegala` }] : undefined },

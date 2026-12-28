@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Home, Chevron } from '@/components/Icons';
@@ -32,14 +31,12 @@ export default async function FleetPage() {
         <div className="ct-head-img" aria-hidden="true"><Image src="/footer-car.jpg" alt="" fill sizes="(max-width: 900px) 100vw, 900px" priority /></div>
         <div className="wrap">
           <div className="crumbs ct-crumbs"><Link href="/"><Home /> Home</Link> <Chevron className="ct-sep" /> <span>Our cars</span></div>
-          <h1 className="ct-title"><b>Our Cars</b></h1>
+          <h1 className="ct-title">Cars for rent <b>in Kurunegala</b></h1>
           <p className="ct-lead bk-lead"><i aria-hidden="true" />All prices are per day and include a daily mileage limit. Extra kilometres are charged at each car&apos;s rate.</p>
         </div>
       </section>
       <div className="wrap">
-        <Suspense fallback={<div style={{ padding: 40 }}>Loading cars…</div>}>
-          <FleetBrowser cars={cars} />
-        </Suspense>
+        <FleetBrowser cars={cars} />
       </div>
     </>
   );

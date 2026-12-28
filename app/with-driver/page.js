@@ -13,7 +13,7 @@ import { Home, WhatsApp, Phone, Plane, Car, Users, Pin, Bag, Calendar, Shield, C
 // Its own page so Google can show it for "car with driver Kurunegala", "airport transfer Kurunegala" and similar searches.
 export const revalidate = 300; // cached for speed; refreshed when cars or bookings change (lib/refresh.js) and every 5 minutes
 
-const title = 'Car Hire with Driver in Kurunegala – Airport Transfers & Tours';
+const title = 'Car Hire with Driver in Kurunegala';
 const description = `Hire a car with a driver from Kurunegala: airport transfers to Katunayake, Colombo trips, family and company tours, weddings and island-wide travel. Call or WhatsApp ${site.phone}.`;
 
 export const metadata = {

@@ -10,7 +10,7 @@ import { Home, WhatsApp, Phone, Plane, Clock, Bag, Users, Car, Calendar, Arrow }
 // Its own page so Google can show it for "airport transfer Kurunegala", "Kurunegala to Katunayake taxi" and similar searches.
 export const revalidate = 3600;
 
-const title = 'Airport Transfer Kurunegala to Katunayake (BIA) – Pick-up & Drop';
+const title = 'Kurunegala to Katunayake Airport Transfer';
 const description = `Airport pick-up and drop-off between Kurunegala and Katunayake (Bandaranaike International) Airport, 24 hours a day. A clean car or van and a driver for your flight. Call or WhatsApp ${site.phone}.`;
 
 export const metadata = {

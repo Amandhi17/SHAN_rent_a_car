@@ -26,7 +26,7 @@ const description = 'Rent a car in Kurunegala — self-drive or with a driver. H
 export const metadata = {
   // full site address for links and share images (Netlify sets URL automatically; SITE_URL overrides it)
   metadataBase: new URL(siteUrl()),
-  title: { default: `Rent a Car in Kurunegala | ${site.fullName} – Self-Drive & With Driver`, template: `%s | ${site.fullName}` },
+  title: { default: `Rent a Car in Kurunegala – Self-Drive | ${site.fullName}`, template: `%s | ${site.fullName}` },
   description,
   applicationName: site.fullName,
   keywords: ['rent a car Kurunegala', 'car rental Kurunegala', 'car hire Kurunegala', 'rent a car Sri Lanka', 'self drive car rental', 'car with driver Sri Lanka', 'van for hire Kurunegala', 'airport transfer Kurunegala', 'Shan Rent a Car'],
