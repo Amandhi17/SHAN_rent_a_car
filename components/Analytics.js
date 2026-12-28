@@ -1,14 +1,13 @@
 'use client';
 // Google Analytics (GA4): page views, WhatsApp clicks, call clicks and booking requests (BookingForm.js).
 // Runs only on the real website address, and never in the admin area.
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { track } from '@/lib/analytics';
 import { site } from '@/lib/site';
 
 export default function Analytics({ id, host }) {
   const path = usePathname();
-  const first = useRef(true);
 
   useEffect(() => {
     if (!id || window.location.host !== host) return;
@@ -20,22 +19,20 @@ export default function Analytics({ id, host }) {
       window.dataLayer = window.dataLayer || [];
       window.gtag = function gtag() { window.dataLayer.push(arguments); };
       window.gtag('js', new Date());
-      window.gtag('config', id, { send_page_view: false, allow_google_signals: false, allow_ad_personalization_signals: false });
+      window.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
       const s = document.createElement('script');
       s.async = true;
       s.src = `https://www.googletagmanager.com/gtag/js?id=${id}`;
       document.head.appendChild(s);
+      return; // Google's tag counts the first page itself when it loads; counting it here too would double it
     }
 
-    const send = () => {
+    // moving between pages does not reload the site, so count those here (the new title arrives a moment later)
+    const t = setTimeout(() => {
       const page = { page_location: window.location.href, page_title: document.title };
       window.gtag('set', page);
       track('page_view', page);
-    };
-    // when moving between pages the new title arrives a moment later
-    const wait = first.current ? 0 : 400;
-    first.current = false;
-    const t = setTimeout(send, wait);
+    }, 400);
     return () => clearTimeout(t);
   }, [id, host, path]);
 
