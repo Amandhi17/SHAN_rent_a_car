@@ -54,7 +54,7 @@ export default async function Home() {
         <div className="wrap hero-inner">
           <div className="hero-copy">
             <p className="hero-kicker"><i aria-hidden="true">///</i> {site.fullName} <span /></p>
-            <h1>Reliable Car Rental <em>in Kurunegala</em></h1>
+            <h1>Rent a Car <em>in Kurunegala</em></h1>
             <p className="lead">Fair prices, a clean and well-maintained fleet, and the option of self-drive or with a driver. Book your car easily and enjoy a smooth, comfortable journey in and around Kurunegala.</p>
             <div className="hero-actions">
               <Link href="/fleet" className="btn btn-primary btn-lg">See all cars <Arrow /></Link>
