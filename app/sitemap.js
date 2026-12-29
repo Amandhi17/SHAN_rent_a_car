@@ -10,6 +10,8 @@ export default async function sitemap() {
   return [
     { url: abs('/'), lastModified: now, changeFrequency: 'weekly', priority: 1 },
     { url: abs('/fleet'), lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: abs('/self-drive'), lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: abs('/monthly-car-rental'), lastModified: now, changeFrequency: 'monthly', priority: 0.8 },
     { url: abs('/with-driver'), lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
     { url: abs('/airport-transfer'), lastModified: now, changeFrequency: 'monthly', priority: 0.9 },
     { url: abs('/privacy'), lastModified: now, changeFrequency: 'yearly', priority: 0.3 },

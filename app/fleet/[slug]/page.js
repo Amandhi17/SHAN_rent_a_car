@@ -116,7 +116,7 @@ export default async function CarPage({ params }) {
             <section className="cd-card cd-about">
               <h2><Car className="cd-h-ic" /> About the {car.name}</h2>
               {carText[car.slug].map((p) => <p key={p}>{p}</p>)}
-              <p>{car.driverOnly ? 'This car comes with a driver.' : <>You can drive this car yourself or <Link href="/with-driver">hire it with a driver</Link>.</>} Flying in or out? See our <Link href="/airport-transfer">airport transfers</Link>.</p>
+              <p>{car.driverOnly ? 'This car comes with a driver.' : <>You can <Link href="/self-drive">drive this car yourself</Link>, <Link href="/with-driver">hire it with a driver</Link> or <Link href="/monthly-car-rental">rent it by the month</Link>.</>} Flying in or out? See our <Link href="/airport-transfer">airport transfers</Link>.</p>
             </section>
           )}
         </div>

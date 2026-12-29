@@ -4,7 +4,7 @@ import { site } from '@/lib/site';
 import { getCars } from '@/lib/carsRepo';
 import { waTo } from '@/lib/phone';
 import { Logo } from './Header';
-import { WhatsApp, Home, Car, User, Mail, Pin, Phone, Clock, Shield, Zap, Plane } from './Icons';
+import { WhatsApp, Home, Car, User, Mail, Pin, Phone, Clock, Shield, Zap, Plane, Key, Calendar } from './Icons';
 
 const Question = (p) => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
@@ -18,8 +18,10 @@ const TikTok = () => (<svg width="20" height="20" viewBox="0 0 24 24" fill="curr
 const quick = [
   ['/', 'Home', Home],
   ['/fleet', 'Our Cars', Car],
+  ['/self-drive', 'Self-Drive', Key],
   ['/with-driver', 'With Driver', User],
   ['/airport-transfer', 'Airport Transfer', Plane],
+  ['/monthly-car-rental', 'Monthly Rental', Calendar],
   ['/#faq', 'FAQ', Question],
   ['/contact', 'Contact', Mail],
 ];

@@ -8,8 +8,17 @@ import { site } from '@/lib/site';
 import GoogleReviews from '@/components/GoogleReviews';
 import { waLink, driverEnquiryMessage } from '@/lib/whatsapp';
 import { businessSchema, faqSchema, websiteSchema } from '@/lib/seo';
+import { formatLKR } from '@/lib/pricing';
 import JsonLd from '@/components/JsonLd';
 import { Arrow, WhatsApp, Car, Wheel, Shield, Pin, Plane, Users, Bag, Calendar } from '@/components/Icons';
+
+// Our services, each with its own page (home page, "Car rental in Kurunegala" section)
+const services = [
+  [Wheel, 'Self-drive car rental', 'Drive yourself, with the daily kilometres and price shown up front.', '/self-drive'],
+  [Users, 'Car hire with driver', 'Any of our cars with a driver, for tours, trips and events.', '/with-driver'],
+  [Plane, 'Airport transfers', 'Pick-up and drop-off at Katunayake airport, day or night.', '/airport-transfer'],
+  [Calendar, 'Monthly car rental', 'Rent a car by the week or by the month.', '/monthly-car-rental'],
+];
 
 // Trips we do with a driver (home page, chauffeur section)
 const driverServices = [
@@ -23,11 +32,18 @@ const driverServices = [
 
 export const revalidate = 300; // cached for speed; refreshed when cars or bookings change (lib/refresh.js) and every 5 minutes
 // business name first, so Google matches searches for the name as well as "rent a car Kurunegala"
-export const metadata = {
-  title: { absolute: `${site.fullName} Kurunegala | Self-Drive & With Driver` },
-  description: `${site.fullName} in Kurunegala: self-drive or with a driver. Hatchbacks, hybrids, SUVs and mini vans at clear daily rates in LKR. Airport pick-up. Book online.`,
-  alternates: { canonical: '/' },
-};
+// the description carries the lowest daily rate, so "affordable / cheap rent a car Kurunegala" searches see a real price
+export async function generateMetadata() {
+  const from = lowestRate(await getCars().catch(() => []));
+  return {
+    title: { absolute: `${site.fullName} Kurunegala | Self-Drive & With Driver` },
+    description: `${site.fullName} in Kurunegala: rent a car${from ? ` from ${formatLKR(from)}/day` : ''}, self-drive or with a driver. Hatchbacks, hybrids, SUVs and mini vans. Airport pick-up. Open 24 hours.`,
+    alternates: { canonical: '/' },
+  };
+}
+
+const lowestRate = (cars) => Math.min(...cars.map((c) => Number(c.daily) || Infinity));
+const highestRate = (cars) => Math.max(0, ...cars.map((c) => Number(c.daily) || 0));
 
 const faqs = [
   ['Is a security deposit required?', 'Yes, a security deposit is required for self-drive rentals. The amount depends on the vehicle you choose. Instead of a cash deposit, you may leave your motorcycle with its ownership documents as security, subject to verification and approval. Contact us on WhatsApp and we will tell you the deposit for your vehicle.'],
@@ -115,6 +131,30 @@ export default async function Home() {
               <a href={waLink(driverEnquiryMessage())} className="btn btn-dark" target="_blank" rel="noreferrer"><WhatsApp size={18} /> Book with a driver</a>
               <Link href="/with-driver" className="btn btn-outline">Driver services <Arrow /></Link>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="section tight" id="kurunegala">
+        <div className="wrap">
+          <div className="sec-head"><div><p className="eyebrow">Rent a car in Kurunegala</p><h2 className="h2">Car rental in Kurunegala, made simple</h2></div></div>
+          <p className="loc-text">{site.fullName} is on Colombo Road (A6) at Wahera, Kurunegala, and we are open 24 hours a day, 7 days a week. Choose from {cars.length} cars, from small hatchbacks to hybrids, SUVs and mini vans, at daily rates from {formatLKR(lowestRate(cars))} to {formatLKR(highestRate(cars))}. Every car shows its full daily price and the kilometres included before you book, and you pay when you pick it up.</p>
+          <ul className="wd-grid loc-links">
+            {services.map(([Icon, name, text, href]) => (
+              <li key={href}><Link href={href}><span className="drv-ic"><Icon /></span><h3>{name}</h3><p>{text}</p><span className="link">Learn more →</span></Link></li>
+            ))}
+          </ul>
+
+          <div className="si-block" lang="si">
+            <h2 className="h2">කුරුණෑගල කාර් කුලියට</h2>
+            <p>{site.fullName} කුරුණෑගල, කොළඹ පාරේ (A6) පිහිටි වාහන කුලියට දෙන ආයතනයකි. ඔබටම පදවාගෙන යාමට (self-drive) හෝ රියදුරෙකු සමඟ, කාර්, හයිබ්‍රිඩ් කාර්, SUV සහ මිනි වෑන් දිනකට {formatLKR(lowestRate(cars))} සිට කුලියට ගත හැකිය.</p>
+            <ul>
+              <li>පැය 24 පුරා, සතියේ දින 7ම විවෘතයි</li>
+              <li>දෛනික, සතිපතා සහ මාසික කුලී පදනම</li>
+              <li>රියදුරෙකු සමඟ සංචාර, විවාහ උත්සව සහ කටුනායක ගුවන්තොටුපළට ගෙනයාම / රැගෙන ඒම</li>
+              <li>එක් එක් වාහනයේ දෛනික මිල සහ ඇතුළත් කිලෝමීටර් ප්‍රමාණය වෙබ් අඩවියේම බලාගත හැකිය</li>
+            </ul>
+            <p>Self-drive සඳහා ඔබේ රියදුරු බලපත්‍රය සහ ජාතික හැඳුනුම්පත හෝ ගමන් බලපත්‍රය රැගෙන එන්න. ආරක්ෂක තැන්පතුවක් (security deposit) අවශ්‍ය වන අතර එහි මුදල වාහනය අනුව වෙනස් වේ. වෙන්කරවා ගැනීමට <a href={`tel:+${site.phoneIntl}`}>{site.phone}</a> අංකයට අමතන්න, නැතහොත් WhatsApp කරන්න.</p>
           </div>
         </div>
       </section>
