@@ -5,7 +5,7 @@ import { getRates } from '@/lib/rates';
 import { todayLK } from '@/lib/availability';
 import { uniqueBookingRef } from '@/lib/bookingRef';
 import { isValidPhone, PHONE_RULE } from '@/lib/phone';
-import { isValidEmail, cleanEmail, EMAIL_RULE } from '@/lib/email';
+import { isValidEmail, cleanEmail, cleanCity, EMAIL_RULE } from '@/lib/email';
 import { isLoggedIn } from '@/lib/auth';
 import { getCar } from '@/lib/carsRepo';
 import { quote } from '@/lib/pricing';
@@ -90,6 +90,7 @@ export async function POST(req) {
     name,
     phone,
     email: cleanEmail(body.email),
+    city: cleanCity(body.city),
     notes: String(body.notes || '').trim().slice(0, 500),
   };
   await add('bookings', booking);

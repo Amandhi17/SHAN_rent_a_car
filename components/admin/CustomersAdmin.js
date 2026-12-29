@@ -43,7 +43,7 @@ export default function CustomersAdmin({ people, today }) {
       name: (a, b) => a.name.localeCompare(b.name),
     }[sort];
     return people
-      .filter((p) => !term || [p.name, p.phone, p.email].some((v) => String(v || '').toLowerCase().includes(term)))
+      .filter((p) => !term || [p.name, p.phone, p.email, p.city].some((v) => String(v || '').toLowerCase().includes(term)))
       .sort(by);
   }, [people, q, sort]);
 
@@ -56,8 +56,8 @@ export default function CustomersAdmin({ people, today }) {
   }, [open]);
 
   function exportCsv() {
-    const head = ['Name', 'Phone', 'Email', 'Bookings', 'Cancelled', 'Total spent (LKR)', 'First booking', 'Last booking', 'Favourite car'];
-    const rows = list.map((p) => [p.name, p.phone, p.email, p.bookings, p.cancelled, p.spent, p.first, p.last, p.favCar]);
+    const head = ['Name', 'Phone', 'City', 'Email', 'Bookings', 'Cancelled', 'Total spent (LKR)', 'First booking', 'Last booking', 'Favourite car'];
+    const rows = list.map((p) => [p.name, p.phone, p.city, p.email, p.bookings, p.cancelled, p.spent, p.first, p.last, p.favCar]);
     const csv = [head, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
@@ -128,7 +128,7 @@ export default function CustomersAdmin({ people, today }) {
                     <td className="cm">
                       <span className="adm-veh">
                         <Avatar p={p} />
-                        <span><b>{p.name || 'Unknown'}</b><small className="adm-sub">{p.email || 'No email'}</small></span>
+                        <span><b>{p.name || 'Unknown'}</b><small className="adm-sub">{[p.city, p.email].filter(Boolean).join(' · ') || 'No email'}</small></span>
                       </span>
                     </td>
                     <td data-label="Phone" className="num">{p.phone}</td>
@@ -162,7 +162,7 @@ function Profile({ p, onClose }) {
           <Avatar p={p} size={64} />
           <div>
             <h2>{p.name || 'Unknown'}</h2>
-            <p className="adm-sub">{p.phone}{p.email ? ` · ${p.email}` : ''}</p>
+            <p className="adm-sub">{p.phone}{p.city ? ` · ${p.city}` : ''}{p.email ? ` · ${p.email}` : ''}</p>
           </div>
         </div>
         <div className="adm-prof-actions">

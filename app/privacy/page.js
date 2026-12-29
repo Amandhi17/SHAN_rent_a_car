@@ -28,7 +28,7 @@ export default function PrivacyPage() {
 
           <h2>What we collect</h2>
           <ul>
-            <li><b>When you book on this website:</b> your name, phone or WhatsApp number, email address (if you give it), the car, your dates, your pick-up place and any notes you write.</li>
+            <li><b>When you book on this website:</b> your name, phone or WhatsApp number, your city or town and email address (if you give them), the car, your dates, your pick-up place and any notes you write.</li>
             <li><b>When you visit this website:</b> the pages you open, whether you tap a WhatsApp, call or booking button, your type of device, your approximate location (such as your city) and how you found us. This does not include your name, phone number or email address.</li>
             <li><b>When you collect a car:</b> the documents we need for the rental agreement, such as your driving licence and your NIC or passport.</li>
             <li><b>When you contact us:</b> the messages you send us by phone, WhatsApp, email or social media.</li>

@@ -90,7 +90,7 @@ export default function BookingsAdmin({ rates = DEFAULT_RATES, initial, cars = [
     return rows
       .filter((b) => tab === 'all' || b.status === tab)
       .filter(inPeriod)
-      .filter((b) => !term || [b.id, b.name, b.phone, b.carName, b.email].some((v) => String(v || '').toLowerCase().includes(term)))
+      .filter((b) => !term || [b.id, b.name, b.phone, b.carName, b.email, b.city].some((v) => String(v || '').toLowerCase().includes(term)))
       .sort(by);
   }, [rows, tab, q, period, sort]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -188,8 +188,8 @@ export default function BookingsAdmin({ rates = DEFAULT_RATES, initial, cars = [
   }
 
   function exportCsv() {
-    const head = ['Ref', 'Requested', 'Status', 'Customer', 'Phone', 'Email', 'Vehicle', 'Pick-up', 'Return', 'Days', 'Location', 'Extras', 'Total (LKR)', 'Paid (LKR)', 'Balance (LKR)', 'Notes'];
-    const data = list.map((b) => [b.id, b.when, b.status, b.name, b.phone, b.email, b.carName, b.from, b.to, b.days, b.location, (b.extraLabels || []).join('; '), chargesOf(b), paidOf(b), balanceOf(b), b.notes]);
+    const head = ['Ref', 'Requested', 'Status', 'Customer', 'Phone', 'City', 'Email', 'Vehicle', 'Pick-up', 'Return', 'Days', 'Location', 'Extras', 'Total (LKR)', 'Paid (LKR)', 'Balance (LKR)', 'Notes'];
+    const data = list.map((b) => [b.id, b.when, b.status, b.name, b.phone, b.city, b.email, b.carName, b.from, b.to, b.days, b.location, (b.extraLabels || []).join('; '), chargesOf(b), paidOf(b), balanceOf(b), b.notes]);
     const csv = [head, ...data].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
     const a = document.createElement('a');
@@ -406,6 +406,7 @@ function BookingRow({ b, today, open, onToggle, actions, waLink = '', carImg = '
           <td colSpan={7}>
             <div className="adm-detail-grid">
               <div><small>Phone</small><a href={`tel:${b.phone}`}><Phone /> {b.phone}</a></div>
+              <div><small>City / Town</small>{b.city || '—'}</div>
               <div><small>Email</small>{b.email || '—'}</div>
               {b.location && <div><small>Pick-up location</small>{b.location}</div>}
               {b.extraLabels?.length > 0 && <div><small>Extras</small>{b.extraLabels.join(', ')}</div>}
@@ -496,7 +497,7 @@ function Timeline({ cars, rows, today, onPick }) {
 // "New booking" window for phone / walk-in bookings
 function NewBooking({ cars, rates = DEFAULT_RATES, today, initial, onClose, onDone }) {
   const usable = cars.filter((c) => !c.hidden);
-  const [f, setF] = useState({ car: usable[0]?.slug || '', from: addDays(today, 1), to: addDays(today, 4), name: '', phone: '', email: '', notes: '', status: 'confirmed', advance: '', withDriver: false, driverRate: String(rates.driverDaily || ''), ...(initial || {}) });
+  const [f, setF] = useState({ car: usable[0]?.slug || '', from: addDays(today, 1), to: addDays(today, 4), name: '', phone: '', email: '', city: '', notes: '', status: 'confirmed', advance: '', withDriver: false, driverRate: String(rates.driverDaily || ''), ...(initial || {}) });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const car = cars.find((c) => c.slug === f.car);
@@ -542,6 +543,7 @@ function NewBooking({ cars, rates = DEFAULT_RATES, today, initial, onClose, onDo
             <div><label className="lbl">Return date</label><input className="input" type="date" value={f.to} min={f.from} onChange={set('to')} required /></div>
             <div><label className="lbl">Customer name</label><input className="input" value={f.name} onChange={set('name')} required /></div>
             <div><label className="lbl">Phone / WhatsApp</label><input className="input" type="tel" inputMode="numeric" pattern="0[0-9]{9}" title="10-digit phone number, e.g. 0712345678" placeholder="07XXXXXXXX" value={f.phone} onChange={set('phone')} required /></div>
+            <div className="full"><label className="lbl">City / Town <span className="note">optional</span></label><input className="input" maxLength={60} placeholder="e.g. Kurunegala" value={f.city} onChange={set('city')} /></div>
             <div className="full"><label className="lbl">Email <span className="note">optional</span></label><input className="input" type="email" pattern={EMAIL_PATTERN} title="Email address, e.g. name@gmail.com" placeholder="name@gmail.com" value={f.email} onChange={set('email')} /></div>
             <div className="full"><label className="lbl">Notes <span className="note">optional</span></label><textarea className="input" rows={2} value={f.notes} onChange={set('notes')} placeholder="ID checked, pick-up place…" /></div>
           </div>

@@ -1,4 +1,4 @@
-import { Geist } from 'next/font/google';
+const Geist = () => ({ variable: '' });
 import localFont from 'next/font/local';
 import './globals.css';
 import './luxury.css';

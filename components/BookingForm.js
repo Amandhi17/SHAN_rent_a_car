@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import { useMemo, useState } from 'react';
 import { quote, formatLKR } from '@/lib/pricing';
-import { Check, WhatsApp, Calendar, User, Mail, Users, Arrow, Car, Tag, Pencil } from './Icons';
+import { Check, WhatsApp, Calendar, User, Mail, Users, Arrow, Car, Tag, Pencil, Pin } from './Icons';
 import { bookingMessage, openWhatsApp, waLink } from '@/lib/whatsapp';
 import { bookingRef } from '@/lib/bookingRef';
 import { track } from '@/lib/analytics';
@@ -32,7 +32,7 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
   });
   const [from, setFrom] = useState(initial.from || start.from);
   const [to, setTo] = useState(initial.to || start.to);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', notes: '' });
+  const [form, setForm] = useState({ name: '', phone: '', email: '', city: '', notes: '' });
   const [state, setState] = useState({ status: 'idle', error: '', booking: null });
 
   const car = cars.find((c) => c.slug === slug);
@@ -72,7 +72,7 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
         id: bookingRef(),
         carName: car.name, from, to, days: q.days,
         total: q.total,
-        name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(), notes: form.notes.trim(),
+        name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(), city: form.city.replace(/\s+/g, ' ').trim(), notes: form.notes.trim(),
       };
     }
 
@@ -120,6 +120,7 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
     <div className="form-grid">
       <div><label className="lbl" htmlFor="b-name">Full name</label><input id="b-name" className="input" value={form.name} onChange={set('name')} required /></div>
       <div><label className="lbl" htmlFor="b-phone">Phone / WhatsApp</label><input id="b-phone" className="input" type="tel" inputMode="numeric" pattern="0[0-9]{9}" title="10-digit phone number, e.g. 0712345678" placeholder="07XXXXXXXX" value={form.phone} onChange={set('phone')} required /></div>
+      <div className="full"><label className="lbl" htmlFor="b-city">City / Town (optional)</label><input id="b-city" className="input" maxLength={60} autoComplete="address-level2" placeholder="e.g. Kurunegala" value={form.city} onChange={set('city')} /></div>
       {!compact && <div className="full"><label className="lbl" htmlFor="b-email">Email (optional)</label><input id="b-email" className="input" type="email" pattern={EMAIL_PATTERN} title="Email address, e.g. name@gmail.com" placeholder="name@gmail.com" value={form.email} onChange={set('email')} /></div>}
       {!compact && <div className="full"><label className="lbl" htmlFor="b-notes">Notes (optional)</label><textarea id="b-notes" className="input" rows={3} value={form.notes} onChange={set('notes')} /></div>}
     </div>
@@ -155,6 +156,8 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
         <input id="b-name" className="input" placeholder="Enter your full name" value={form.name} onChange={set('name')} required />
         <label className="bk-lbl bc-gap" htmlFor="b-phone">Phone / WhatsApp</label>
         <div className="bc-phone"><WhatsApp size={18} /><input id="b-phone" className="input" type="tel" inputMode="numeric" pattern="0[0-9]{9}" title="10-digit phone number, e.g. 0712345678" placeholder="07XXXXXXXX" value={form.phone} onChange={set('phone')} required /></div>
+        <label className="bk-lbl bc-gap" htmlFor="b-city">City / Town <span className="bc-opt">(optional)</span></label>
+        <input id="b-city" className="input" maxLength={60} autoComplete="address-level2" placeholder="e.g. Kurunegala" value={form.city} onChange={set('city')} />
         {clash && (
           <div className="bf-clash" role="alert" style={{ marginTop: 14 }}>
             <b>Not available for these dates</b>
@@ -207,7 +210,8 @@ export default function BookingForm({ cars, carSlug, initial = {}, compact = fal
             <div><label className="bk-lbl" htmlFor="b-name"><User /> Full name</label><input id="b-name" className="input" placeholder="Enter your full name" value={form.name} onChange={set('name')} required /></div>
             <div><label className="bk-lbl" htmlFor="b-phone"><WhatsApp size={16} /> Phone / WhatsApp</label><input id="b-phone" className="input" type="tel" inputMode="numeric" pattern="0[0-9]{9}" title="10-digit phone number, e.g. 0712345678" placeholder="07XXXXXXXX" value={form.phone} onChange={set('phone')} required /></div>
             <div><label className="bk-lbl" htmlFor="b-email"><Mail /> Email (optional)</label><input id="b-email" className="input" type="email" pattern={EMAIL_PATTERN} title="Email address, e.g. name@gmail.com" placeholder="name@gmail.com" value={form.email} onChange={set('email')} /></div>
-            <div><label className="bk-lbl" htmlFor="b-notes"><Pencil /> Notes (optional)</label><input id="b-notes" className="input" placeholder="Any special request?" value={form.notes} onChange={set('notes')} /></div>
+            <div><label className="bk-lbl" htmlFor="b-city"><Pin /> City / Town (optional)</label><input id="b-city" className="input" maxLength={60} autoComplete="address-level2" placeholder="e.g. Kurunegala" value={form.city} onChange={set('city')} /></div>
+            <div className="bk-full"><label className="bk-lbl" htmlFor="b-notes"><Pencil /> Notes (optional)</label><input id="b-notes" className="input" placeholder="Any special request?" value={form.notes} onChange={set('notes')} /></div>
           </div>
         </section>
       </div>
