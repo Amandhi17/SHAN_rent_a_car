@@ -144,18 +144,6 @@ export default async function Home() {
               <li key={href}><Link href={href}><span className="drv-ic"><Icon /></span><h3>{name}</h3><p>{text}</p><span className="link">Learn more →</span></Link></li>
             ))}
           </ul>
-
-          <div className="si-block" lang="si">
-            <h2 className="h2">කුරුණෑගල කාර් කුලියට</h2>
-            <p>{site.fullName} කුරුණෑගල, කොළඹ පාරේ (A6) පිහිටි වාහන කුලියට දෙන ආයතනයකි. ඔබටම පදවාගෙන යාමට (self-drive) හෝ රියදුරෙකු සමඟ, කාර්, හයිබ්‍රිඩ් කාර්, SUV සහ මිනි වෑන් දිනකට {formatLKR(lowestRate(cars))} සිට කුලියට ගත හැකිය.</p>
-            <ul>
-              <li>පැය 24 පුරා, සතියේ දින 7ම විවෘතයි</li>
-              <li>දෛනික, සතිපතා සහ මාසික කුලී පදනම</li>
-              <li>රියදුරෙකු සමඟ සංචාර, විවාහ උත්සව සහ කටුනායක ගුවන්තොටුපළට ගෙනයාම / රැගෙන ඒම</li>
-              <li>එක් එක් වාහනයේ දෛනික මිල සහ ඇතුළත් කිලෝමීටර් ප්‍රමාණය වෙබ් අඩවියේම බලාගත හැකිය</li>
-            </ul>
-            <p>Self-drive සඳහා ඔබේ රියදුරු බලපත්‍රය සහ ජාතික හැඳුනුම්පත හෝ ගමන් බලපත්‍රය රැගෙන එන්න. ආරක්ෂක තැන්පතුවක් (security deposit) අවශ්‍ය වන අතර එහි මුදල වාහනය අනුව වෙනස් වේ. වෙන්කරවා ගැනීමට <a href={`tel:+${site.phoneIntl}`}>{site.phone}</a> අංකයට අමතන්න, නැතහොත් WhatsApp කරන්න.</p>
-          </div>
         </div>
       </section>
 
