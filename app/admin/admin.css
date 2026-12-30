@@ -532,7 +532,11 @@ a.adm-stat:hover { border-color: rgba(225,29,42,.45); transform: translateY(-2px
 .adm-prof-head { display: flex; align-items: center; gap: 16px; padding-right: 40px; }
 .adm-prof-head h2 { font-family: var(--font-display), var(--font-sans), sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
 .adm-prof-head .adm-sub { margin-top: 6px; }
-.adm-prof-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+/* customer profile: WhatsApp / Call / Email / Bookings, equal-width buttons in one row */
+.adm-cust-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 18px 0; }
+.adm-cust-actions .btn { height: 40px; padding: 0 10px; justify-content: center; white-space: nowrap; font-weight: 600; }
+.adm-cust-actions .btn svg { flex: none; }
+@media (max-width: 420px) { .adm-cust-actions { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .adm-prof-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .adm-prof-stats div { padding: 12px 14px; border-radius: 12px; background: var(--a-card-2); border: 1px solid var(--a-line); }
 .adm-prof-stats small { display: block; color: var(--a-muted); font-size: 12px; }

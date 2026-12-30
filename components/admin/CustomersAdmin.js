@@ -165,7 +165,7 @@ function Profile({ p, onClose }) {
             <p className="adm-sub">{p.phone}{p.city ? ` · ${p.city}` : ''}{p.email ? ` · ${p.email}` : ''}</p>
           </div>
         </div>
-        <div className="adm-prof-actions">
+        <div className="adm-cust-actions">
           <a className="btn btn-sm btn-wa" href={waTo(p.phone, `Hi ${p.name}, this is ${site.fullName}. `)} target="_blank" rel="noreferrer"><WhatsApp size={15} /> WhatsApp</a>
           <a className="btn btn-sm btn-ghost" href={`tel:${p.phone}`}><Phone /> Call</a>
           {p.email && <a className="btn btn-sm btn-ghost" href={`mailto:${p.email}`}><Mail /> Email</a>}
